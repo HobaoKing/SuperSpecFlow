@@ -4,12 +4,19 @@ All notable SuperSpecFlow package changes are recorded here.
 
 版本定档规则、发布流程与回滚方式见 [版本与发布策略](docs/release-policy.md)。未发布条目先记在下面的 `[Unreleased]` 段，发布时整体归档为带日期的版本段。
 
-## [Unreleased]
+## [3.2.1] - 2026-12-14
+
+本补丁修复安装提示兼容性和测试脚本，保留 3.2.0 的七个技能、路由和安装位置。
 
 ### Fixed
 
 - 测试筛选改用直接输入，避免 ShellCheck 0.12 在管道提前退出时报告 SC2337。
 - 恢复 `--append` 补入路径时的原有 include 提示，仅补 Codex 摘要时单独提示。三个宿主的提示断言在 Bash 3.2 下显式返回失败。
+
+### Validation
+
+- 补丁候选在 macOS 常规与带空格的临时目录各通过 180 项。修复前复现三个安装提示断言失败，修复后相关用例通过。
+- [补丁候选 CI](https://github.com/HobaoKing/SuperSpecFlow/actions/runs/49198733227) 在 Ubuntu 和 macOS 都通过包校验、ShellCheck、两轮测试及空白检查。
 
 ## [3.2.0] - 2026-12-14
 
@@ -35,7 +42,7 @@ All notable SuperSpecFlow package changes are recorded here.
 
 ### Validation
 
-- 发布时本机 macOS 两轮各报告 180 项通过。发布后核对 [标签 CI](https://github.com/HobaoKing/SuperSpecFlow/actions/runs/49197234329) 发现本机 Bash 3.2 漏报了三项安装提示断言失败。Ubuntu 跑完首轮，177 项通过、3 项失败。macOS 在 ShellCheck 0.12 的 SC2337 检查中止。上述修复只进入开发分支，未移动标签。
+- 发布时本机 macOS 两轮各报告 180 项通过。发布后核对 [标签 CI](https://github.com/HobaoKing/SuperSpecFlow/actions/runs/49197234329) 发现本机 Bash 3.2 漏报了三项安装提示断言失败。Ubuntu 跑完首轮，177 项通过、3 项失败。macOS 在 ShellCheck 0.12 的 SC2337 检查中止。问题已在 3.2.1 修复，原标签保持不变。
 - 隔离目录验证 3.1.0 升级、卸载和恢复，保留个人规则内容与权限。15 次模型运行覆盖五个离线场景的不同阶段，未对最终整包重跑模型。
 
 ## [3.1.0] - 2026-11-26
