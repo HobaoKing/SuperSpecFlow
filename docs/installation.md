@@ -36,7 +36,7 @@ bash scripts/install-global.sh --all
 
 ### Codex 新装与升级
 
-3.2.0 沿用 `~/.codex/skills/ssf-*`，在 `~/.codex/AGENTS.md` 中放置两行。第一项是原有的绝对路径引用，第二项是七个技能的用途摘要。两项顺序不影响检测。完整规则保存在 `~/.codex/superspecflow/AGENTS.global.md`。
+从 3.2.0 起，安装器沿用 `~/.codex/skills/ssf-*`，在 `~/.codex/AGENTS.md` 中放置两行。第一项是原有的绝对路径引用，第二项是七个技能的用途摘要。两项顺序不影响检测。完整规则保存在 `~/.codex/superspecflow/AGENTS.global.md`。
 
 旧版只有路径时，可在当前源码目录执行下列命令。仅补缺项，保留个人规则。若摘要已被编辑或存在多份，安装会保留原文并提示人工核对。非空的 `AGENTS.override.md` 可能覆盖默认全局指令，安装器不会自动写入该文件。
 
@@ -44,6 +44,8 @@ bash scripts/install-global.sh --all
 bash scripts/install-global.sh --codex-only --append
 bash scripts/doctor.sh --codex-only
 ```
+
+从 3.2.1 起，补入路径时恢复原有的 `appended SuperSpecFlow include to` 提示。若 Codex 已有路径、只缺用途摘要，安装器会提示 `appended SuperSpecFlow routing summary to`。自动化流程可用 `doctor.sh` 核对安装结果。
 
 在支持的客户端用 [codex debug prompt-input](https://learn.chatgpt.com/docs/developer-commands) 本地核对项目约定、七个技能路径和入口摘要。输出可能包含私人指令，避免公开原文。只看到路径不能证明已读正文。实际使用须结合该次会话的读取和操作确认。
 
