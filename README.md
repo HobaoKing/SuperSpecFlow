@@ -1,6 +1,6 @@
 # SuperSpecFlow
 
-[最新 Release](https://github.com/HobaoKing/SuperSpecFlow/releases/latest) · [3.2.0 更新说明](https://github.com/HobaoKing/SuperSpecFlow/releases/tag/v3.2.0) · [完整变更记录](CHANGELOG.md)
+[最新 Release](https://github.com/HobaoKing/SuperSpecFlow/releases/latest) · [3.2.1 更新说明](https://github.com/HobaoKing/SuperSpecFlow/releases/tag/v3.2.1) · [完整变更记录](CHANGELOG.md)
 
 一个薄入口，加按需工程 skills。明确的小修复直接做；普通功能在会话里对齐目标后实现、验证；跨模块或跨会话工作只维护一份计划。
 
@@ -78,7 +78,7 @@ bash scripts/install-global.sh --all
 # 带 --append 可向已有全局指令文件补齐缺失的入口行
 ```
 
-3.2.0 为 Codex 保留规则路径，并把七项用途直接写进 `~/.codex/AGENTS.md`。旧版只有路径时，从本地源码运行 `bash scripts/install-global.sh --codex-only --append` 补齐。已有文件默认不改，`--yes` 不代表同意追加。Claude 和 Antigravity 仍用单行引用。
+从 3.2.0 起，安装器为 Codex 保留规则路径，并把七项用途直接写进 `~/.codex/AGENTS.md`。旧版只有路径时，从本地源码运行 `bash scripts/install-global.sh --codex-only --append` 补齐。已有文件默认不改，`--yes` 不代表同意追加。Claude 和 Antigravity 仍用单行引用。
 
 见 [安装说明](docs/installation.md) 和 [运行环境](docs/compatibility.md)。卸载使用 `scripts/uninstall-global.sh`。
 

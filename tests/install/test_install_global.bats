@@ -88,7 +88,7 @@ teardown() {
   printf 'EXISTING CONTENT\n' > "$HOME/.claude/CLAUDE.md"
   run "$INSTALL" --yes --no-hook --append
   [ "$status" -eq 0 ]
-  [[ "$output" == *"appended SuperSpecFlow include to"* ]]
+  [[ "$output" == *"appended SuperSpecFlow include to"* ]] || return 1
   first_line="$(head -n 1 "$HOME/.claude/CLAUDE.md")"
   [ "$first_line" = "@${HOME}/.claude/superspecflow/CLAUDE.global.md" ]
   grep -Fxq "EXISTING CONTENT" "$HOME/.claude/CLAUDE.md"
@@ -99,7 +99,7 @@ teardown() {
   printf 'CODEX RULES\n' > "$HOME/.codex/AGENTS.md"
   run "$INSTALL" --codex-only --yes --no-hook --append
   [ "$status" -eq 0 ]
-  [[ "$output" == *"appended SuperSpecFlow include to"* ]]
+  [[ "$output" == *"appended SuperSpecFlow include to"* ]] || return 1
   first_line="$(head -n 1 "$HOME/.codex/AGENTS.md")"
   [ "$first_line" = "@${HOME}/.codex/superspecflow/AGENTS.global.md" ]
   grep -Fxq "CODEX RULES" "$HOME/.codex/AGENTS.md"

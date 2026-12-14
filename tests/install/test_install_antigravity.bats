@@ -126,7 +126,7 @@ teardown() {
   printf 'GEMINI RULES\n' > "$HOME/.gemini/GEMINI.md"
   run "$INSTALL" --antigravity-only --yes --no-hook --append
   [ "$status" -eq 0 ]
-  [[ "$output" == *"appended SuperSpecFlow include to"* ]]
+  [[ "$output" == *"appended SuperSpecFlow include to"* ]] || return 1
   [ "$(head -n 1 "$HOME/.gemini/GEMINI.md")" = "@${HOME}/.gemini/superspecflow/GEMINI.global.md" ]
   grep -Fxq "GEMINI RULES" "$HOME/.gemini/GEMINI.md"
 }

@@ -40,7 +40,9 @@ setup() {
   run bash "$doctor" --codex-only
   [ "$status" -eq 1 ]
   [[ "$output" == *DISCONNECTED* ]]
-  bash "$install" --codex-only --append --yes
+  run bash "$install" --codex-only --append --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"appended SuperSpecFlow routing summary to $target"* ]] || return 1
   [ "$(grep -Fxc "$include" "$target")" -eq 1 ]
   [ "$(grep -Fxc "$hint" "$target")" -eq 1 ]
   bash "$doctor" --codex-only
