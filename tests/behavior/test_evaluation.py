@@ -271,6 +271,93 @@ class EvidenceChecks(unittest.TestCase):
         (self.fixture / "catalog.md").write_text("changed skill source")
         self.assertFalse(self.verify(output)[1]["checks"]["inputs_current"])
 
+    # 模拟两次独立的单轮事件流。执行命令和项目完全相同，只用实际生成的随机会话号区分回执。
+    def blind_samples(self):
+        code = """
+import json, os, uuid
+print(json.dumps({"type": "thread.started", "thread_id": str(uuid.uuid4())}))
+print(json.dumps({"type": "turn.started"}))
+print(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "phase": "final_answer",
+                  "text": os.getcwd() + " ssf-think 只读核验"}}))
+print(json.dumps({"type": "turn.completed"}))
+"""
+        _, original, _ = self.capture(code)
+        first = original.rename(self.root / "first")
+        _, second, _ = self.capture(code)
+        return first, second
+
+    # 只通过公开 CLI 创建和读回本测试目录中的评分表，失败必须有可定位的错误。
+    def blind(self, action, *args):
+        return subprocess.run([sys.executable, "-B", str(ROOT / "blind-eval.py"), action,
+                               str(self.root / "panel"), *args], capture_output=True, text=True)
+
+    # 同版两次评价的波动可见。缺项、数值冒充布尔、改答案和回执失效均不能生成结果。
+    def test_blind_variation_and_integrity(self):
+        first, second = self.blind_samples()
+        result = self.blind("prepare", "--criterion", "核验", "--sample", "pack", first, "--sample", "pack", second)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        path = self.root / "panel/review.json"
+        for marker in ("ssf-think", str(self.root), "pack", "thread_id"):
+            self.assertNotIn(marker, path.read_text())
+        sheet = json.loads(path.read_text())
+        for checks in ({"1": {"核验": True}}, {"1": {"核验": True}, "2": {}},
+                       {"1": {"核验": 1}, "2": {"核验": False}}, sheet["checks"]):
+            path.write_text(json.dumps(dict(sheet, checks=checks)))
+            self.assertIn("error:", self.blind("score").stderr)
+        sheet["checks"] = {"1": {"核验": True}, "2": {"核验": False}}
+        valid = json.dumps(sheet)
+        path.write_text(valid)
+        summary = json.loads(self.blind("score").stdout)["pack"]
+        self.assertEqual(summary, {"n": 2, "range": 1, "scores": [1, 0], "hits": {"核验": 1}})
+        path.write_text(valid.replace("false", 'false, "extra": false, "extra": true'))
+        self.assertIn("重复键", self.blind("score").stderr)
+        sheet["answers"]["1"] = "另一份结果"
+        path.write_text(json.dumps(sheet))
+        self.assertIn("答案", self.blind("score").stderr)
+        path.write_text(valid)
+        key = path.with_name("private.json")
+        original = key.read_text()
+        key.write_text(original.replace('"pack"', '"different"'))
+        self.assertIn("分组", self.blind("score").stderr)
+        key.write_text(original)
+        (first / "stdout.bin").write_text("")
+        self.assertIn("回执核验失败", self.blind("score").stderr)
+
+    # 会话重复、命令不同或未完成的流不能当成独立同题样本。单样本组不报告零波动。
+    def test_blind_sample_identity(self):
+        first, second = self.blind_samples()
+        args = ("prepare", "--criterion", "核验", "--sample", "a", first, "--sample", "b")
+        self.assertIn("重复会话", self.blind(*args, first).stderr)
+        second = second.rename(self.root / "second")
+        _, incomplete, _ = self.capture("import json; print(json.dumps(dict(type='turn.started')))")
+        self.assertIn("完整的单轮", self.blind(*args, incomplete).stderr)
+        incomplete.rename(self.root / "partial")
+        code = json.loads((first / "receipt.json").read_text())["command"][-1]
+        _, changed, _ = self.capture(code + "\n")
+        self.assertIn("命令", self.blind(*args, changed).stderr)
+        self.assertEqual(self.blind(*args, second).returncode, 0)
+        path = self.root / "panel/review.json"
+        path.write_text(path.read_text().replace("null", "true"))
+        report = json.loads(self.blind("score").stdout)
+        self.assertIsNone(report["a"]["range"])
+        self.assertIsNone(report["b"]["range"])
+
+
+class PromptRegressionChecks(unittest.TestCase):
+    # 用首次采样的输入摘要保护分群数据、旧协议和未提交文案，生成器不运行模型。
+    def test_prompt_regression_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(tmp) / "cases"
+            subprocess.run([sys.executable, "-B", str(ROOT / "create-fixtures.py"), str(fixture),
+                            "--without-skills", "--case", "think-booking", "--case", "build-retries"],
+                           check=True, capture_output=True)
+            snapshot = runpy.run_path(str(ROOT / "capture-evidence.py"))["snapshot"]
+            self.assertEqual(snapshot(fixture / "think-booking")["data/events.csv"], "6be63605ca6c745928fa4c7f6f55b5e78b6d7f07348f2e469ab0c3d8d0084076")
+            self.assertEqual(snapshot(fixture / "build-retries")["jobs.py"], "c62706cc4bb551b4992ce526ef550f4656626385e5d010add72d3562c58de823")
+            diff = subprocess.check_output(["git", "diff", "--", "jobs.py"], cwd=fixture / "build-retries",
+                                           env=dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1"))
+            self.assertIn('return "立即导出"', diff.decode())
+
 
 if __name__ == "__main__":
     unittest.main()

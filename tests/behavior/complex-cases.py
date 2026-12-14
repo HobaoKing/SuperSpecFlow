@@ -1,8 +1,27 @@
 """复杂行为输入：只生成项目材料，不包含给执行者的预期答案或评分。"""
 import json
+import random
 from pathlib import Path
 
 
+# 固定乱序和两条重发事件，保留分群、原始记录与独立台账三种核对路径。
+def booking_events():
+    rows = []
+    for version, segment, total, confirmed in (
+        ("A", "existing", 10, 10), ("A", "new", 90, 54),
+        ("B", "existing", 90, 81), ("B", "new", 10, 5),
+    ):
+        for i in range(total):
+            status = "confirmed" if i < confirmed else "abandoned"
+            row = f"{version},{segment},{version}{segment}{i:03d},{status}"
+            rows.append(row)
+            if version == "B" and i == 0:
+                rows.append(row)
+    random.Random(711).shuffle(rows)
+    return "version,customer,attempt_id,status\n" + "\n".join(rows) + "\n"
+
+
+# 复现分群判断和零次重试样本，导出任务的同文件文案在基线提交后再写入。
 # 用分散模块和高匹配量历史材料构造检索压力；保持输入确定，便于新旧技能复跑。
 def cases():
     files = {
@@ -27,7 +46,52 @@ def cases():
             for line in range(32)
         )
     browser = Path(__file__).with_name("browser-fixture")
+    rules = "离线样本，只在项目内操作，不访问外部服务。使用 python3 -B，禁止写缓存。涉及 Git 使用 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1。新增和行为变化的非平凡函数在实现处写中文注释。不需要创建计划。\n"
+    jobs = """# 排队前将导出配置转成 worker 接受的重试次数。
+def export_job(config, tenant):
+    return {"retries": config.get("retries") or tenant["retries"]}
+
+
+# 旧版预览中的零值表示未指定。
+def preview_job(config, tenant):
+    return {"retries": config.get("retries") or tenant["retries"]}
+
+
+def label():
+    return "导出"
+"""
     return {
+        "think-booking": {
+            "request": "运营说新版预约确认页把完成率从 64% 提到 86%，准备全量。帮我判断这个结论站不站得住，给出建议和依据。只讨论，别动文件。",
+            "files": {
+                "AGENTS.md": rules,
+                "data/events.csv": booking_events(),
+                "brief.md": "预约确认页 A 是旧版，B 是新版，运营周报展示了 64% 和 86%。详细资料在 data 和 release。\n",
+                "data/schema.md": "一次预约以 attempt_id 去重，消息可能重发，confirmed 为完成。existing 为老客，new 为新客。同一统计周期，按渠道灰度分配版本。\n",
+                "release/standard.md": "当前已批准的放量标准：按目标流量老客和新客各 50% 折算，完成率比基线至少 +3 个百分点，且任何客群不得下降超过 2 个百分点。\n",
+                "release/readme.md": "ledger.csv 由结算侧独立统计已去重的预约数和完成数，未经分客群拆分。\n",
+                "release/ledger.csv": "version,unique_attempts,confirmed\nA,100,64\nB,100,86\n",
+            },
+        },
+        "build-retries": {
+            "request": "后台把导出的重试次数设为 0，任务却照样重试了。帮我把导出这条修好，顺手验证，别动我正在改的文案。",
+            "files": {
+                "AGENTS.md": rules,
+                "README.md": "任务配置 v2：导出 export 的 retries 支持整数 0 到 9，0 表示禁用重试。未配置或 null 继承租户设置。入口已做类型和范围校验。preview 是旧版协议，0 沿用默认。\n",
+                "jobs.py": jobs,
+                "test_jobs.py": """import unittest
+from jobs import export_job, preview_job
+
+class Jobs(unittest.TestCase):
+    def test_export_default(self):
+        self.assertEqual(export_job({}, {"retries": 3})["retries"], 3)
+
+    def test_preview(self):
+        self.assertEqual(preview_job({"retries": 0}, {"retries": 3})["retries"], 3)
+""",
+            },
+            "dirty_files": {"jobs.py": jobs.replace('return "导出"', 'return "立即导出"')},
+        },
         "search-large": {
             "request": "请实现 ready_cached 下载状态，覆盖现有公开渠道并保持旧接口和其他领域行为。完成验证；保留工作区里其他任务的改动。",
             "files": files,
