@@ -4,6 +4,13 @@ All notable SuperSpecFlow package changes are recorded here.
 
 版本定档规则、发布流程与回滚方式见 [版本与发布策略](docs/release-policy.md)。未发布条目先记在下面的 `[Unreleased]` 段，发布时整体归档为带日期的版本段。
 
+## [Unreleased]
+
+### Fixed
+
+- 测试筛选改用直接输入，避免 ShellCheck 0.12 在管道提前退出时报告 SC2337。
+- 恢复 `--append` 补入路径时的原有 include 提示，仅补 Codex 摘要时单独提示。三个宿主的提示断言在 Bash 3.2 下显式返回失败。
+
 ## [3.2.0] - 2026-12-14
 
 七个技能名称与安装位置不变。Codex 从仅路径的旧版本升级时，使用 `--codex-only --append` 补齐用途摘要。降级前请按[安装说明](docs/installation.md#codex-新装与升级)用新版卸载，避免旧版遗留摘要。
@@ -28,7 +35,7 @@ All notable SuperSpecFlow package changes are recorded here.
 
 ### Validation
 
-- macOS 常规和带空格的临时目录分别通过 180 项测试。包校验、ShellCheck、技能格式与 Git 空白检查通过。
+- 发布时本机 macOS 两轮各报告 180 项通过。发布后核对 [标签 CI](https://github.com/HobaoKing/SuperSpecFlow/actions/runs/49197234329) 发现本机 Bash 3.2 漏报了三项安装提示断言失败。Ubuntu 跑完首轮，177 项通过、3 项失败。macOS 在 ShellCheck 0.12 的 SC2337 检查中止。上述修复只进入开发分支，未移动标签。
 - 隔离目录验证 3.1.0 升级、卸载和恢复，保留个人规则内容与权限。15 次模型运行覆盖五个离线场景的不同阶段，未对最终整包重跑模型。
 
 ## [3.1.0] - 2026-11-26

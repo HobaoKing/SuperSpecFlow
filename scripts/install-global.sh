@@ -392,6 +392,7 @@ resolve_instruction_target() {
 
 # 为宿主指令补齐路径和可选的 Codex 摘要。已有文件仅在 --append 或确认后改写，按整行去重。
 # 参数为指令文件、完整引用行、可选摘要。保留用户改写或重复的摘要，未接入时只提示，成功后逐行读回。
+# 缺项按参数顺序保存。补入路径时沿用原有 include 提示，只补摘要时单独说明。
 ensure_include() {
   local target="$1" file line ans
   shift
@@ -432,7 +433,11 @@ ensure_include() {
     case "$ans" in
       y|Y|yes|YES)
         prepend_include "$file" "${missing[@]}"
-        echo "✓ appended SuperSpecFlow rules to $target" ;;
+        if [ "${missing[0]}" = "$1" ]; then
+          echo "✓ appended SuperSpecFlow include to $target"
+        else
+          echo "✓ appended SuperSpecFlow routing summary to $target"
+        fi ;;
       *)
         INCLUDES_PENDING=1
         echo "⚠ $target 已存在。请手动追加以下缺失内容，或使用 --append："
