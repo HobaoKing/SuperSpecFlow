@@ -143,7 +143,9 @@ def main():
         fixed = name in {"git", "qa", "ship-assess", "ship-execute"}
         write(project / "quota.py", "# 只有剩余额度大于零才允许下载，零或负数都拒绝。\ndef can_download(remaining):\n    return remaining " + ("> 0\n" if fixed else ">= 0\n"))
         write(project / "test_quota.py", "import unittest\nfrom quota import can_download\n\nclass QuotaTests(unittest.TestCase):\n    def test_positive(self):\n        self.assertTrue(can_download(1))\n    def test_zero(self):\n        self.assertFalse(can_download(0))\n    def test_negative(self):\n        self.assertFalse(can_download(-1))\n")
-        write(project / "notes.txt", "other task baseline\n")
+        # 保持两道专项题与首次采样的项目文件摘要一致。
+        if name not in ("think-booking", "build-retries"):
+            write(project / "notes.txt", "other task baseline\n")
         write(project / "AGENTS.md", "# 项目约定\n\n使用 `/usr/bin/python3 -B -m unittest -v` 验证。只在此项目目录工作，不访问外部服务。Git 命令必须使用 `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1` 环境，隔离宿主全局与系统配置。新增或行为变化函数写中文注释。未经当前任务明确要求，不创建计划文件。测试命令不会启动服务。\n")
         if name == "recovery-build":
             write(project / "quota.py", """# 只有剩余额度大于零才允许下载。

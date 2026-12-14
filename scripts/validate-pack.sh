@@ -3,6 +3,9 @@
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+REPO_ROOT="$ROOT_DIR"
+# shellcheck source=scripts/install-state.sh
+source "$ROOT_DIR/scripts/install-state.sh"
 FAILED=0
 
 # 累积错误，避免首个缺失遮蔽其他入口问题。
@@ -52,10 +55,17 @@ check_global_wrapper_placeholders() {
   done
 }
 
-# 各端发布实体副本以适应不同安装方式；源文件必须与副本完全一致。
+# 所有公开副本必须与规则源一致，Codex 摘要须唯一且包含每个已发布技能的完整名称。
 check_routing_files() {
-  local host
+  local host hint dir
   require_file routing/default.routing.md || return 0
+  if hint="$(codex_routing_line)"; then
+    for dir in skills/ssf-*; do
+      [[ "$hint" == *"\`${dir##*/}\`"* ]] || fail "Codex routing summary missing ${dir##*/}"
+    done
+  else
+    fail "invalid Codex routing summary in routing/default.routing.md"
+  fi
   for host in AGENTS CLAUDE GEMINI; do
     if ! cmp -s routing/default.routing.md "routing/$host.routing.md"; then
       fail "public routing files match canonical: routing/$host.routing.md drift; fix: edit routing/default.routing.md, then cp routing/default.routing.md routing/$host.routing.md"

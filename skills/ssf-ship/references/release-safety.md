@@ -16,8 +16,14 @@
 
 复用宿主已有小范围发布或开关，按实际基线观察错误、延迟、任务积压和关键业务结果。阈值与观测时间来自现有目标或明确决策，不套用通用百分比，也不为了发布自动增加开关系统。
 
+发布命令若经过日志过滤或管道，核对发布工具本身的退出状态，不能从日志处理成功推断部署成功。
+
 命令超时或网络中断时，先查目标版本、操作记录和任务状态，区分失败、成功与结果未知；对有副作用的步骤不盲目重跑。发现异常后按宿主机制及已有授权恢复，影响超出授权时停止相关动作并报告具体情况。
 
 只有读回目标环境的真实版本与健康信号，才称“已发布”；还需按本次范围确认核心行为。未达到用户可用状态时如实说明，例如代码已部署但开关未启用，不能把两者混为发布验收完成。
+
+要求目标环境验收时，单列实际版本、环境、相关账号角色和关键旅程结果。缺少目标访问或样本时写明缺口及下一项可执行核验，本地通过只记作本地证据。
+
+管道与验收分层参考 [ECC verification-loop](https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/verification-loop/SKILL.md)。
 
 方法参考：[agent-skills shipping-and-launch](https://github.com/addyosmani/agent-skills/blob/1be8e34187e34647bb83adc3a1323b26ae6f6abe/skills/shipping-and-launch/SKILL.md) 的渐进发布、回滚与观测，以及 [Superpowers verification-before-completion](https://github.com/obra/superpowers/blob/bb92a77741419a4ab5f06e711a283343f1ada0c3/skills/verification-before-completion/SKILL.md) 的证据要求。本文独立编写，发布授权与本仓库固定发布合同均保持独立。

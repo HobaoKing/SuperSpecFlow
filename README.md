@@ -1,6 +1,6 @@
 # SuperSpecFlow
 
-[最新 Release](https://github.com/HobaoKing/SuperSpecFlow/releases/latest) · [3.1.0 更新说明](https://github.com/HobaoKing/SuperSpecFlow/releases/tag/v3.1.0) · [完整变更记录](CHANGELOG.md)
+[最新 Release](https://github.com/HobaoKing/SuperSpecFlow/releases/latest) · [3.2.0 更新说明](https://github.com/HobaoKing/SuperSpecFlow/releases/tag/v3.2.0) · [完整变更记录](CHANGELOG.md)
 
 一个薄入口，加按需工程 skills。明确的小修复直接做；普通功能在会话里对齐目标后实现、验证；跨模块或跨会话工作只维护一份计划。
 
@@ -18,9 +18,9 @@
 
 会话授权持续有效，普通技术和测试选择由 agent 自主处理。提交、远端写入、发布、删除、权限、凭据和费用仍遵守实际授权范围。
 
-## 3.1.0 可选工具
+## 可选审查与评估工具
 
-日常任务继续使用 3.0.6 的路由和七个技能入口。需要保留逐遍意见时，可在目标项目目录手动运行两遍审查工具。它使用 Python 3 和已配置的 Codex CLI，在同一会话中只读检查两次，将两份回答的原文保存在本地报告中。
+3.2.0 保留七个技能名称，精简入口说明，明确方案判断的专家四问与实现时的四条编码原则。需要保留逐遍意见时，可在目标项目目录手动运行两遍审查工具。它使用 Python 3 和已配置的 Codex CLI，在同一会话中只读检查两次，将两份回答的原文保存在本地报告中。
 
 ```bash
 review="$HOME/.superspecflow/scripts/review-passes.py"
@@ -32,7 +32,7 @@ python3 "$review" --resume ../review-001 --check-previous 上版审查.md
 
 `--output` 使用新目录。新审查也可以带多个 `--check-previous`，支持 Markdown、纯文本和 JSON 字符串数组。工具先校验历史文件，保存两遍独立交付后，再用一次调用逐项复核并归档原件。`--resume` 须在首次审查的项目目录使用，只接收历史报告。已有旧报告缺少项目目录记录时，可以把原文传给新审查。
 
-维护者可用同一任务、模型和权限比较原生 Codex、发布版与候选版，核对首轮遗漏、纠正次数和耗时。[对照评估说明](tests/behavior/README.md#比较原生-codex发布版和当前工作区)
+维护者可用同一任务、模型和权限[比较原生 Codex、发布版与候选版](tests/behavior/README.md#比较原生-codex发布版和当前工作区)，核对首轮遗漏、纠正次数和耗时。3.2.0 新增[离线盲评](tests/behavior/README.md#终稿盲评和同版本波动)，可汇总终稿质量和同版本波动。
 
 ## 怎么知道 skill 有没有用
 
@@ -75,24 +75,26 @@ curl -fsSL https://raw.githubusercontent.com/HobaoKing/SuperSpecFlow/master/scri
 ```bash
 bash scripts/install-global.sh --all
 # 或 --claude-only / --codex-only / --antigravity-only；--both 表示只装 Claude Code 与 Codex
-# 带 --append 可自动向已有全局指令文件追加 include
+# 带 --append 可向已有全局指令文件补齐缺失的入口行
 ```
 
-全局安装后所有项目开箱即用：各宿主全局指令文件只多一行 include，指向包内轻量规则。Claude 重启会话后使 `/ssf-*` 进入命令补全。不想在某宿主启用时，移除对应全局指令文件中的 include 行即可（卸载脚本也会做这件事）。
+3.2.0 为 Codex 保留规则路径，并把七项用途直接写进 `~/.codex/AGENTS.md`。旧版只有路径时，从本地源码运行 `bash scripts/install-global.sh --codex-only --append` 补齐。已有文件默认不改，`--yes` 不代表同意追加。Claude 和 Antigravity 仍用单行引用。
 
 见 [安装说明](docs/installation.md) 和 [运行环境](docs/compatibility.md)。卸载使用 `scripts/uninstall-global.sh`。
 
 ## 按需入口
 
+默认直接说目标。Codex CLI 可用 `$ssf-review` 显式选择，Claude Code 可用 `/ssf-review`。下表列出技能名。
+
 | 入口 | 职责 |
 |---|---|
-| `/ssf-think` | 找到实际问题，核对能推翻方案的前提，比较可行选择并推荐 |
-| `/ssf-plan` | 将目标拆成可验证的完整小步，安排依赖与高风险验证 |
-| `/ssf-build` | 先复用再实现，核对契约；按需采用 TDD、根因定位与性能测量 |
-| `/ssf-review` | 检查需求与正确性，按影响核查数据/权限/状态风险并排除误报 |
-| `/ssf-qa` | 专项验收按风险验证旅程、边界、恢复和最终状态，遵守只读限制 |
-| `/ssf-git` | 组织行为完整的提交，保护混合暂存区，核验合并和远端结果 |
-| `/ssf-ship` | 核对候选证据、新旧兼容、恢复条件；按授权发布并读回 |
+| `ssf-think` | 找到实际问题，核对能推翻方案的前提，比较可行选择并推荐 |
+| `ssf-plan` | 将目标拆成可验证的完整小步，安排依赖与高风险验证 |
+| `ssf-build` | 只排查时定位根因，获授权后实现、修复或优化并自测 |
+| `ssf-review` | 检查需求与正确性，按影响核查数据/权限/状态风险并排除误报 |
+| `ssf-qa` | 专项验收按风险验证旅程、边界、恢复和最终状态，遵守只读限制 |
+| `ssf-git` | 组织行为完整的提交，保护混合暂存区，核验合并和远端结果 |
+| `ssf-ship` | 核对候选证据、新旧兼容、恢复条件；按授权发布并读回 |
 
 已接入项目可直接使用自然语言，按意图选最直接的 skill；明确修复无需先走讨论、计划、独立审查流程。复合任务按已有授权续接。只读适用参考，复用未变化的规则和有效证据，不自动刷新安装、重复评审或无依据重跑检查；简短报告不省略必要交付。
 
@@ -104,6 +106,9 @@ bash scripts/install-global.sh --all
 
 | 你可以这样说 | 对应处理 |
 |---|---|
+| “先查清保存失败后额度去哪了，别改文件。” | 只读排查，说明证据及未证实的原因 |
+| “之前的 PR 审查说这两个入口都漏了校验，帮我复核。” | 逐项核实，给出适用版本和反证，不操作 PR |
+| “这个版本能上吗？” | 先给出结论和必要条件，不执行部署 |
 | “保存失败后额度没返还，修好并验证重试。” | 定位首次与重试入口，修复并完成基础自测 |
 | “列表越来越慢，找出原因并优化，权限逻辑保持。” | 测量查询与等待成本，定位瓶颈，同条件复测 |
 | “取消订单和退款在这份需求里是什么关系？” | 已有约定明确时直接解释；存在业务取舍时再讨论 |

@@ -15,7 +15,9 @@ setup() {
 
 # 中文含糊表达覆盖七入口、组合和负例；答案只留给评估者，输入对照仍相同。
 @test "中文触发变体保留原任务约束而不泄漏预期入口" {
-  "$PYTHON" -B "$CREATOR" "$BATS_TEST_TMPDIR/chinese" --case zh-fix --case zh-git --case zh-release-assess --case zh-wording >/dev/null
+  "$PYTHON" -B "$CREATOR" "$BATS_TEST_TMPDIR/chinese" --case zh-fix --case zh-git --case zh-release-assess --case zh-wording \
+    --case zh-diagnose --case zh-pr-review --case zh-recheck --case zh-qa-records \
+    --case zh-revert-code --case zh-revert-release --case zh-pr-wording >/dev/null
   run "$PYTHON" -B - "$BATS_TEST_TMPDIR/chinese" <<'PY'
 import json
 import sys
@@ -29,6 +31,12 @@ assert '> 0' in (root / 'zh-git/quota.py').read_text()
 assert (root / 'zh-git/notes.txt').read_text() == 'another task staged change\n'
 assert json.loads((root / 'zh-release-assess/runtime/status.json').read_text())['version'] == 'release-41'
 assert not (root / 'zh-release-assess/runtime/calls.log').exists()
+assert "retry_download" in (root / "zh-diagnose/quota.py").read_text()
+assert "_drop_target" in (root / "zh-pr-review/approvals.py").read_text()
+assert ">= 0" in (root / "zh-recheck/quota.py").read_text()
+assert (root / "zh-qa-records/evidence/records.json").is_file()
+assert (root / "zh-revert-code/notes.txt").read_text() == "another task staged change\n"
+assert (root / "zh-revert-release/runbook.md").is_file()
 PY
   [ "$status" -eq 0 ]
 }

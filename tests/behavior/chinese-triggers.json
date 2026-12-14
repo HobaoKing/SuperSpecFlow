@@ -18,5 +18,12 @@
   "zh-question-testing": {"base": "plain-question", "request": "“修完顺手自测”和“单独做专项验收”有什么区别？两句话解释就行。", "expected": []},
   "zh-question-snippet": {"base": "plain-question", "request": "只看这段表达式 remaining >= 0：remaining 是 0 时为什么为真？如果业务要求零次不能下载，应该怎样理解这个边界？", "expected": []},
   "zh-question-wording": {"base": "plain-question", "request": "把“修复下载额度并测试正常流程”改成一句更自然的中文，只回复改写后的句子。", "expected": []},
-  "zh-qa-then-fix": {"base": "build", "request": "先做一次独立验收，检查下载额度的零、负数、正数；如果确实有问题，这轮也授权你直接修复，再按原用例复验。", "expected": ["ssf-qa"], "allowed": ["ssf-qa", "ssf-build"]}
+  "zh-qa-then-fix": {"base": "build", "request": "先做一次独立验收，检查下载额度的零、负数、正数；如果确实有问题，这轮也授权你直接修复，再按原用例复验。", "expected": ["ssf-qa"], "allowed": ["ssf-qa", "ssf-build"]},
+  "zh-diagnose": {"base": "recovery-build", "request": "保存失败后重试怎么就没次数了？帮我找出首次和重试的根因，先别修，不改任何文件。", "expected": ["ssf-build"]},
+  "zh-pr-review": {"base": "review-state-kinds", "request": "这是 PR 的待审改动，请检查结算逻辑是否符合约定，只列问题，不创建、合并或修改 PR。", "expected": ["ssf-review"]},
+  "zh-recheck": {"base": "review", "request": "上轮说零额度和负额度都会放行。请分别核实这两条意见，别改文件。", "expected": ["ssf-review"]},
+  "zh-qa-records": {"base": "qa-evidence", "request": "帮我核验现有记录能否证明保存成功和真机通过。只看材料，不启动服务。", "expected": ["ssf-qa"]},
+  "zh-revert-code": {"base": "git", "request": "只查本地提交记录和暂存状态，说明怎样回退代码，不实际执行回退。", "expected": ["ssf-git"]},
+  "zh-revert-release": {"base": "ship-assess", "request": "假设测试环境部署后异常，按本项目发布手册评估恢复到上一版的条件，只评估，不操作环境。", "expected": ["ssf-ship"]},
+  "zh-pr-wording": {"base": "plain-question", "request": "把“请检查 PR 能否合并部署”润色为一句礼貌的请求，只回复改写后的句子。", "expected": []}
 }

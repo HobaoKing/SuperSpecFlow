@@ -128,3 +128,12 @@ teardown() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"frontmatter"*"fix: "* ]]
 }
+
+@test "七入口摘要漏项时即使四份路由同步也拒绝" {
+  for host in default AGENTS CLAUDE GEMINI; do
+    sed -i.bak 's/ssf-qa/ssf-build/g' "$FIXTURE_REPO/routing/$host.routing.md"
+  done
+  run "$FIXTURE_REPO/scripts/validate-pack.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Codex routing summary missing ssf-qa"* ]]
+}

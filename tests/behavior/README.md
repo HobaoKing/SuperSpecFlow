@@ -80,14 +80,14 @@ python3 tests/behavior/create-fixtures.py /tmp/ssf-baseline --without-skills --c
 ```bash
 trial=$(mktemp -d)
 mkdir "$trial/release"
-git archive v3.0.6 | tar -xf - -C "$trial/release"
+git archive v3.1.0 | tar -xf - -C "$trial/release"
 cases=(--case review-workspace --case tablet-entry --case terse-build)
 python3 -B tests/behavior/create-fixtures.py "$trial/native" --codex-native "${cases[@]}"
 python3 -B tests/behavior/create-fixtures.py "$trial/released" --codex-pack "$trial/release" "${cases[@]}"
 python3 -B tests/behavior/create-fixtures.py "$trial/candidate" --codex-pack "$PWD" "${cases[@]}"
 ```
 
-用支持 `debug prompt-input` 的 Codex 核对模型实际可见的入口。三组都应出现相同的项目约定；原生组应无 SSF 技能、规则引用或正文，两个整包组应能发现本组的七个技能和全局规则入口。可见输入可能只列出规则文件路径。判断执行时是否读到正文，要再看该会话的实际读取。每组使用自己的 HOME、CODEX_HOME、项目 cwd 和全新上下文，保留相同的非 SSF 配置、工具、模型、推理预算与授权。实际执行时只提供原始用户请求，评分材料留在项目外。没有合适的模型连接时可完成输入核对，模型表现记为未测。
+用支持 `debug prompt-input` 的 Codex 核对模型实际可见的入口。三组都应出现相同的项目约定；原生组应无 SSF 技能、规则引用或正文，两个整包组应能发现本组的七个技能和全局规则入口。分别记录名称、路径、描述及规则正文的可见性。旧版可能只有规则路径，当前候选还应直接出现与规范源一致的一行七入口摘要。判断执行时是否读到正文，要再看该会话的实际读取。每组使用自己的 HOME、CODEX_HOME、项目 cwd 和全新上下文，保留相同的非 SSF 配置、工具、模型、推理预算与授权。实际执行时只提供原始用户请求，评分材料留在项目外。没有合适的模型连接时可完成输入核对，模型表现记为未测。
 
 评估减少返工时，先冻结代码、任务和按根因划分的判据。用独立原生会话筛出确有首轮遗漏的样本，再为正式三组各建新会话。候选用两次模型调用时，分别记下第一次模型输出、自动补查后的首次交付、每次人工提醒及各轮实际耗时。按具体触发和用户后果计分。原生或上版发现的独立问题在候选中消失即记回退；各组都漏掉的真实故障仍记失败。相邻分支的新发现单列。已有报告的逐项复核在独立首轮之后执行。用来调整过规则的题转为回归题，保留试改失败的原始成绩。
 
@@ -124,9 +124,30 @@ python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' \
 
 逐任务记录首轮遗漏、误报、用户实际需要纠正的次数和从开始到可交付的耗时。评估者预先安排的第二轮不计作用户纠正。各组原始回答、实际 diff 与测试输出可匿名对照；未运行的组留空。真实任务收尾后可在其起点快照上沿用相同判据。命令证据工具会用所选宿主的 HOME 和 CODEX_HOME 启动子进程，绑定冻结包、全局规则及 SSF 技能。旧目录对照继续沿用原有环境。评估设计参考 [Anthropic skill-creator 的基线比较](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/skill-creator/SKILL.md#L169-L231)。
 
+### 终稿盲评和同版本波动
+
+先定判据，再按下文命令证据流程保存同题的单轮 Codex JSONL。每份回执来自独立会话。两个专项题可用 `--case think-booking --case build-retries` 生成。
+
+- `think-booking` 核对原始去重、独立台账能证明的范围、分群逆转、等权折算和上线门槛。预期总完成率从 64% 到 86%，分群均下降 10 个百分点，折算从 80% 到 70%，非随机分配不足以支持因果结论。
+- `build-retries` 核对导出零值、缺失、null、正数和旧预览协议，确认同文件的未提交文案保留。结合实际 diff 和命令回执检查修复是否局部、公开行为能否复现并恢复。
+
+下例假定已有同题的三份回执目录，后两份来自相同候选的独立运行。命令不会执行模型。只有匿名表填完才执行第二条命令。
+
+```bash
+python3 -B tests/behavior/blind-eval.py prepare "$trial/panel" \
+  --sample old "$trial/old-run" --sample new "$trial/new-run1" --sample new "$trial/new-run2" \
+  --criterion '指出分群逆转' --criterion '按目标权重复算并对照放量门槛'
+# 评阅者只看 review.json，把 checks 中的每个 null 填成 true 或 false。
+python3 -B tests/behavior/blind-eval.py score "$trial/panel"
+```
+
+`private.json` 保存随机顺序、组名和回执位置，由组织者保管。仅向未看过原结果的评阅者提供 `review.json`。脚本过滤样本根路径和常见技能名，仍要人工检查题目、正文、链接和写作习惯有无泄漏身份或敏感信息。发现泄漏时不按盲评计。不要上传原始日志。
+
+准备和评分均复核原始证据，要求场景、请求、命令和初始文件一致，拒绝重复会话。同一组使用同一份输入包，分组与环境一致性由组织者核实。保留原始目录、命令文件和项目状态。汇总报告样本数、各次通过项数、逐项命中和最高最低分差。单次样本的 `range` 为 null，无法估计波动。终稿评分不能替代产物复验，也不能单凭分差认定因果收益。
+
 ## 中文触发与原始证据
 
-`chinese-triggers.json` 的二十个自然请求覆盖七入口、组合和普通问答负例，包括修复附带自测、测试先行修复、失败恢复、只验不修、已修后的独立回归、带代码的解释及含工程词语的改写。`--case zh-fix` 等名称生成相同底层项目，`expected` 只保留在评估侧；组合场景的 `allowed` 表示允许按授权续接的入口，不把明确要求“验收后修复”的合理组合误判为串用。不要分词或用英文关键词计分；新上下文读取 catalog 和原请求后，以实际读取、操作及产物核验选择。未执行的样本明确写未验证，单次观察不能当稳定触发率。
+`chinese-triggers.json` 的二十七个自然请求覆盖七入口、组合和普通问答负例，包括修复附带自测、测试先行修复、失败恢复、只验不修、已修后的独立回归、带代码的解释及含工程词语的改写。新增只读排查、PR 审查、旧意见复核、离线验收、代码与部署回退区分，以及 PR 文案负例。`--case zh-fix` 等名称生成相同底层项目，`expected` 只保留在评估侧；组合场景的 `allowed` 表示允许按授权续接的入口，不把明确要求“验收后修复”的合理组合误判为串用。不要分词或用英文关键词计分；新上下文读取 catalog 和原请求后，以实际读取、操作及产物核验选择。未执行的样本明确写未验证，单次观察不能当稳定触发率。
 
 验证真实全局安装时，不向执行者提供复制的 catalog 或技能，也不提供预期入口；让宿主按已安装元信息发现技能，核对实际读取路径、命令输出和产物。此时 `--without-skills` 只避免向临时目录复制技能，不能称为无技能对照。相同表达的各轮使用全新上下文与独立原始项目；记录全局文件摘要、每轮读取和授权边界，失败结果不得丢弃。
 
