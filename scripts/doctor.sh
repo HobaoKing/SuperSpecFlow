@@ -86,7 +86,7 @@ expected_wrapper() {
 }
 
 # 检查一个宿主的来源、全局入口、渲染规则与能力；入口允许安装器支持的普通文件软链。
-# 只识别安装器生成的整行 include，自定义加载方式须由会话证据补充，不据此宣称宿主已实际加载。
+# 分开核对引用、Codex 直接可见的摘要及 override 遮蔽，磁盘状态不证明宿主实际读取。
 check_host() {
   local host="$1" base host_file roots wrapper source_path root manifest target
   case "$host" in
@@ -110,6 +110,21 @@ check_host() {
     report OK "$target" '存在标准 include；宿主是否实际读取须查看会话'
   else
     report DISCONNECTED "$target" '未找到标准 include；自然语言路由未确认，独立 skill 仍可能可用'
+  fi
+  if [ "$host" = codex ]; then
+    local hint actual=""
+    hint="$(codex_routing_line)" || return 1
+    if [ -f "$target" ]; then actual="$(grep '^SuperSpecFlow 入口｜' "$target" || true)"; fi
+    if [ -z "$actual" ]; then
+      report DISCONNECTED "$target" '缺少 Codex 入口摘要，可用 --codex-only --append 补齐'
+    elif [ "$actual" != "$hint" ]; then
+      report MODIFIED "$target" 'Codex 入口摘要过期、重复或被修改，请手动核对'
+    else
+      report OK "$target" 'Codex 入口摘要与规则源一致'
+    fi
+    if [ -s "$base/AGENTS.override.md" ]; then
+      report OVERRIDE "$base/AGENTS.override.md" '可能覆盖全局 AGENTS.md，请核对会话实际输入'
+    fi
   fi
   if [ -L "$wrapper" ] || [ ! -f "$wrapper" ]; then
     report UNVERIFIABLE "$wrapper" '规则文件缺失或不是普通文件'

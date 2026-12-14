@@ -18,6 +18,10 @@
 | 时间、数量、性能 | 单位、时区和时间窗口是否一致；性能担忧是否在真实数据规模下成立；缓存是否改变权限或过期语义 |
 | 分发、迁移、配置 | 实际运行版本与配置是否可达；新旧组件能否按发布顺序共存；回退代码能否恢复已有数据 |
 
+给出“未发现问题”前，针对实际变动选一个能推翻判断的边界。条件放宽或收紧时，比较缺字段、null、0、false 和业务特殊值走哪条路径。默认配置改变时查环境覆盖和副作用。提前返回或抛错时查写入、清理和通知顺序。只报告能沿调用链说明的影响。
+
+复核多端或多版本时，先按同一输入、角色和前置状态对照各端的实际结果。平台实现差异本身不构成缺陷。已有真机、接口或部署证据与代码推断冲突时，先核对制品、环境和采集时点。无法对应时标明缺口，避免据此要求修改。
+
 ## 输出前尝试推翻发现
 
 追踪调用方校验、类型约束、框架错误处理、事务和实际测试。确认问题输入真的可达，保护逻辑没有在另一层完成，当前 diff 没有已经修好它。搜索命中只是线索，读取实际上下文后才能下结论。
@@ -34,6 +38,6 @@
 
 来源：mattpocock/skills `skills/engineering/code-review/SKILL.md`，修订 `c55ee46073ed923f86ce59a5eb3b6d895095d1b7`。授权见同目录 `mattpocock-LICENSE.txt`。这是本地适配版。
 
-本次补充参考 [gstack review/checklist](https://github.com/garrytan/gstack/blob/20eb6202fa8ea83a882e7c0463b722cd8a31af1e/review/checklist.md) 的高影响检查与误报过滤、[Matt Pocock code-review](https://github.com/mattpocock/skills/blob/49dd158d1076134a641b33efb035946536778336/skills/engineering/code-review/SKILL.md) 的需求与规范两个视角，独立编写本地检查路径；不继承自动修复、强制多 agent 或 issue tracker。
+本次补充参考 [gstack review/checklist](https://github.com/garrytan/gstack/blob/357429f3fdc3eb8d833a857ab3892df049e32a58/review/checklist.md) 的高影响检查与误报过滤、[Matt Pocock code-review](https://github.com/mattpocock/skills/blob/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/skills/engineering/code-review/SKILL.md) 的需求与规范两个视角，独立编写本地检查路径；不继承自动修复、强制多 agent 或 issue tracker。
 
 反馈核实参考 [Superpowers receiving-code-review](https://github.com/obra/superpowers/blob/bb92a77741419a4ab5f06e711a283343f1ada0c3/skills/receiving-code-review/SKILL.md)，保留技术核验与有据反驳，不采用一项不清楚就暂停全部工作的规则。

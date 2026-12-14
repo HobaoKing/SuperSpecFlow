@@ -27,6 +27,8 @@
 
 纯规则优先单测；数据库约束、协议转换和跨组件协作需要相应集成证据；可见交互用实际浏览器或设备旅程。按宿主允许的方式运行，不能拿某层通过外推其他层。
 
+依赖 Mock 的关键结论要核对替身与实际版本的回包、错误时机和可见副作用。若仅有模拟数据，标明未覆盖的真实接口行为和所需样本。
+
 新增测试前判断：它保护哪条行为，哪种错误会让它失败，现有测试为何捕获不到。已有参数化测试覆盖同一边界时优先补一行输入。不要为了增加测试数重复断言，不用与实现相同的计算生成期望值。
 
 测试失败先区分产品缺陷、测试数据/断言错误、环境缺失与不稳定因素。保留原始失败证据，查明原因后再决定修复或调整测试；不能简单跳过失败、放宽阈值或反复重跑直到出现一次通过。
@@ -35,14 +37,18 @@
 
 修复另有授权时，修复前取得与缺陷对应的失败信号，修复后运行该回归、原始触发及相邻正常路径。无法取得修复前信号时说明限制，不声称完成红绿验证。
 
-用实际断言核对最终状态：提交按钮点击成功不代表落库成功；任务返回 ID 不代表处理完成；截图相似不代表权限正确。浏览器失败可结合控制台、实际请求和界面状态定位，但只保留脱敏证据。
+多角色流程先确认各方初始状态，按实际依赖顺序操作，再分别核对发起方和接收方可见的结果。涉及阈值时覆盖临界值及两侧。若某方或某版本没有可用样本，明确限制结论范围。
+
+用实际断言核对最终状态。HTTP 200 仍需检查业务响应和操作后的独立读回。提交按钮点击成功不代表落库成功；任务返回 ID 不代表处理完成；截图相似不代表权限正确。浏览器失败可结合控制台、实际请求和界面状态定位，但只保留脱敏证据。
 
 异步操作按真实契约区分接收、排队、处理与落库，用有截止条件的状态观察确认终态；不要靠固定等待后截一张图猜测完成。验证拒绝、重复请求或取消时，既看返回状态，也检查禁止的持久副作用没有发生；并发或乱序风险用受控完成顺序核对最终不变量，不擅自要求系统提供“恰好一次”保证。
 
 CLI 验收同时看退出码、stdout/stderr 和文件/状态变化。预期拒绝可算用例通过，缺少服务导致用例根本没跑则是阻塞；若无法观察最终状态，报告证据止于接收或局部执行。
 
+截取日志时保留原命令退出码。可先落日志并记录状态再摘录，或在 Bash 子 shell 内开启 `pipefail` 并用 `sed -n '1,30p'` 读完整个流，避免尾端命令掩盖失败或提前关闭管道干扰结果。
+
 报告关联具体版本/改动、输入、环境、操作与结果；关键代码变化后只更新受影响证据。通过、失败、未运行和环境阻塞分别记录。不对未运行目标给出通过评分。
 
-方法参考：[gstack QA](https://github.com/garrytan/gstack/blob/20eb6202fa8ea83a882e7c0463b722cd8a31af1e/qa/SKILL.md) 的回归价值与修复复验、[ECC verification-loop](https://github.com/affaan-m/ECC/blob/4eb71d92a39cab44ad40ac9d8a6a5ccb4029d6c2/skills/verification-loop/SKILL.md) 的分层证据、[Superpowers verification-before-completion](https://github.com/obra/superpowers/blob/bb92a77741419a4ab5f06e711a283343f1ada0c3/skills/verification-before-completion/SKILL.md)。本文独立编写；不继承上游 QA 自动修复/提交、固定覆盖率或每次全量构建规则。
+方法参考：[gstack QA](https://github.com/garrytan/gstack/blob/20eb6202fa8ea83a882e7c0463b722cd8a31af1e/qa/SKILL.md) 的回归价值与修复复验、[ECC verification-loop](https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/verification-loop/SKILL.md) 的分层证据、[Superpowers verification-before-completion](https://github.com/obra/superpowers/blob/bb92a77741419a4ab5f06e711a283343f1ada0c3/skills/verification-before-completion/SKILL.md)。本文独立编写；不继承上游 QA 自动修复/提交、固定覆盖率或每次全量构建规则。
 
 终态、无副作用和 CLI 合同核对参考 [gstack system-functional](https://github.com/garrytan/gstack/blob/20eb6202fa8ea83a882e7c0463b722cd8a31af1e/qa/sections/system-functional.md)，按本次风险选用，不引入完整合同表或新测试框架。

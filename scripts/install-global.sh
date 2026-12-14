@@ -24,13 +24,13 @@ Usage: install-global.sh [--claude-only|--codex-only|--antigravity-only|--both|-
 
 CLI selection (mutually exclusive):
   --claude-only       Only install include into ~/.claude/CLAUDE.md.
-  --codex-only        Only install include into ~/.codex/AGENTS.md.
+  --codex-only        Install Codex skills, rule path and routing summary.
   --antigravity-only  Only install include into ~/.gemini/GEMINI.md.
   --both              Install into Claude Code and Codex only.
   --all               Install into Claude Code, Codex and Antigravity (default).
 
 Other options:
-  --append       Automatically prepend include line to existing CLAUDE.md / AGENTS.md / GEMINI.md.
+  --append       Automatically prepend missing rule lines to existing CLAUDE.md / AGENTS.md / GEMINI.md.
   --yes          Non-interactive mode (accept defaults without prompting).
   --no-hook      Deprecated no-op kept for CLI compatibility; the SessionStart hook was removed.
   -h, --help     Show this help.
@@ -351,20 +351,20 @@ file_mode() {
   stat -f '%Lp' "$1" 2>/dev/null || true
 }
 
-# 在已存在的指令文件首行前插入 include 行，保留原文件全部内容与排版。
-# 输入：$1 目标文件绝对路径；$2 要插入的 include 完整行文本。
+# 在已存在的指令文件首行前插入缺失的入口行，保留原文件全部内容与排版。
+# 输入：$1 目标文件绝对路径；其余参数为待插入的完整行。
 # 输出：无 stdout；成功时原子覆盖更新目标文件。
 # 约束：$1 必须为已存在且具有写权限的普通文件；写回后必须恢复原文件权限——mktemp 产物是 600，
 # 直接 mv 会把用户指令文件权限静默降级，因此先记录原 mode 再 chmod 复原。
 prepend_include() {
   local target="$1"
-  local include_line="$2"
+  shift
   local tmp mode
-  tmp="$(mktemp "${TMPDIR:-/tmp}/ssf-include.XXXXXX")"
+  tmp="$(mktemp "$(dirname "$target")/.ssf-include.XXXXXX")"
 
   mode="$(file_mode "$target")"
   {
-    printf '%s\n' "$include_line"
+    printf '%s\n' "$@"
     cat "$target"
   } > "$tmp"
   mv "$tmp" "$target"
@@ -390,72 +390,61 @@ resolve_instruction_target() {
   printf '%s' "$target"
 }
 
-# 确保目标指令文件包含 SuperSpecFlow 全局 include 行。
-# 输入：$1 目标文件绝对路径（如 ~/.claude/CLAUDE.md、~/.codex/AGENTS.md 或 ~/.gemini/GEMINI.md）；$2 include 完整行文本。
-# 输出：成功或跳过信息至 stdout；已接入项登记到最终读回，未接入项设置 INCLUDES_PENDING 并提示。
-# 约束：已接入判定必须是整行精确匹配——子串匹配会把注释掉或含尾随空行的同一路径误判为已接入，导致路由实际不生效且无任何警告；
-# 目标是软链时改写其指向的真实文件并保留软链；追加后保持原文件权限不变。
+# 为宿主指令补齐路径和可选的 Codex 摘要。已有文件仅在 --append 或确认后改写，按整行去重。
+# 参数为指令文件、完整引用行、可选摘要。保留用户改写或重复的摘要，未接入时只提示，成功后逐行读回。
 ensure_include() {
-  local target="$1"          # ~/.claude/CLAUDE.md、~/.codex/AGENTS.md 或 ~/.gemini/GEMINI.md
-  local include_line="$2"    # 已生成 wrapper 的绝对路径 include
-  local file
-
+  local target="$1" file line ans
+  shift
+  local missing=()
   file="$(resolve_instruction_target "$target")" || {
     INCLUDES_PENDING=1
-    cat <<MSG
-
-⚠ $target 是符号链接，但其指向的文件不存在、是多跳软链或不是普通文件。
-请手动把下面这一行追加到该文件靠前位置：
-
-  $include_line
-MSG
+    echo "⚠ $target 是悬空、多跳或目标非普通文件的软链，跳过。请手动核对以下入口："
+    printf '%s\n' "$@"
     return 0
   }
-
+  if [ -e "$file" ] && [ ! -f "$file" ]; then
+    echo "error: not a regular instruction file: $file" >&2
+    return 1
+  fi
+  if [ "$#" -eq 2 ] && [ -f "$file" ] && grep -q '^SuperSpecFlow 入口｜' "$file" &&
+     [ "$(grep '^SuperSpecFlow 入口｜' "$file")" != "$2" ]; then
+    INCLUDES_PENDING=1
+    echo "⚠ $target 的入口已修改或重复，保留原文。请手动核对以下入口："
+    printf '%s\n' "$@"
+    return 0
+  fi
+  for line in "$@"; do
+    if [ ! -f "$file" ] || ! grep -Fxq "$line" "$file"; then
+      missing+=("$line")
+    fi
+  done
   if [ ! -e "$file" ]; then
     mkdir -p "$(dirname "$file")"
-    printf '%s\n' "$include_line" > "$file"
-    CONNECTED_INCLUDES+=("$file"$'\t'"$include_line")
-    echo "✓ created $target with SuperSpecFlow include"
-    return 0
-  fi
-
-  if grep -Fxq "$include_line" "$file"; then
-    CONNECTED_INCLUDES+=("$file"$'\t'"$include_line")
-    echo "= $target already includes SuperSpecFlow, skipped"
-    return 0
-  fi
-
-  local do_append=0
-  if [ "$AUTO_APPEND" -eq 1 ]; then
-    do_append=1
-  elif [ "$ASSUME_YES" -eq 0 ] && [ -t 0 ]; then
-    local ans
-    read -r -p "⚠ $target 已存在但未包含 include 行。是否自动追加到文件顶部？[y/N] " ans
+    printf '%s\n' "$@" > "$file"
+    echo "✓ created $target with SuperSpecFlow rules"
+  elif [ "${#missing[@]}" -gt 0 ]; then
+    ans=n
+    if [ "$AUTO_APPEND" -eq 1 ]; then
+      ans=y
+    elif [ "$ASSUME_YES" -eq 0 ] && [ -t 0 ]; then
+      read -r -p "⚠ $target 缺少 SuperSpecFlow 入口。是否补到文件顶部？[y/N] " ans
+    fi
     case "$ans" in
-      y|Y|yes|YES) do_append=1 ;;
-      *) do_append=0 ;;
+      y|Y|yes|YES)
+        prepend_include "$file" "${missing[@]}"
+        echo "✓ appended SuperSpecFlow rules to $target" ;;
+      *)
+        INCLUDES_PENDING=1
+        echo "⚠ $target 已存在。请手动追加以下缺失内容，或使用 --append："
+        printf '%s\n' "${missing[@]}"
+        return 0 ;;
     esac
+  else
+    echo "= $target already includes SuperSpecFlow, skipped"
   fi
-
-  if [ "$do_append" -eq 1 ]; then
-    prepend_include "$file" "$include_line"
-    CONNECTED_INCLUDES+=("$file"$'\t'"$include_line")
-    echo "✓ appended SuperSpecFlow include to $target"
-    return 0
-  fi
-
-  INCLUDES_PENDING=1
-  cat <<MSG
-
-⚠ $target 已存在，但未包含 SuperSpecFlow include 行。
-请手动追加（manually append）下面这一行到该文件靠前位置：
-
-  $include_line
-
-脚本不会擅自改写已有的用户全局指令文件（亦可传入 --append 自动追加）。
-MSG
-  return 0
+  for line in "$@"; do
+    CONNECTED_INCLUDES+=("$file"$'\t'"$line")
+  done
 }
 
 if [ "$INSTALL_CLAUDE" -eq 1 ]; then
@@ -469,13 +458,18 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
 fi
 
 if [ "$INSTALL_CODEX" -eq 1 ]; then
+  codex_hint="$(codex_routing_line)" || { echo "error: invalid Codex routing summary" >&2; exit 1; }
   sync_codex_capabilities
   write_pack_root "$HOME/.codex/superspecflow/pack-root"
   render_wrapper \
     "$REPO_ROOT/routing/AGENTS.global.md" \
     "$HOME/.codex/superspecflow/AGENTS.global.md" \
     "AGENTS.routing.md"
-  ensure_include "$HOME/.codex/AGENTS.md" "@$HOME/.codex/superspecflow/AGENTS.global.md"
+  ensure_include "$HOME/.codex/AGENTS.md" "@$HOME/.codex/superspecflow/AGENTS.global.md" "$codex_hint"
+  if [ -s "$HOME/.codex/AGENTS.override.md" ]; then
+    INCLUDES_PENDING=1
+    echo "⚠ AGENTS.override.md 可能覆盖全局 AGENTS.md，请核对实际入口。"
+  fi
 fi
 
 if [ "$INSTALL_ANTIGRAVITY" -eq 1 ]; then
@@ -518,16 +512,16 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
   step=$((step + 1))
 fi
 if [ "$INSTALL_CODEX" -eq 1 ]; then
-  echo "  $step. Codex：完成 include 接入后，新会话会加载 skills 与全局 rules。"
+  echo "  $step. Codex：在新会话核对技能列表和入口摘要，路径本身不证明已读取规则。"
   step=$((step + 1))
 fi
 if [ "$INSTALL_ANTIGRAVITY" -eq 1 ]; then
   echo "  $step. Antigravity：完成 include 接入后重启 IDE / CLI 会话，加载 skills 与全局 rules；CLI 中可直接使用 /ssf-*。"
 fi
 if [ "$INCLUDES_PENDING" -eq 0 ]; then
-  echo "  所选宿主的全局 rules 已接入；不想启用时，移除对应全局指令文件中的 include 行即可。"
+  echo "  所选宿主的全局 rules 已接入（磁盘检查）。"
 else
-  echo "  能力同步已处理，但部分宿主的全局 rules 尚未接入，请按上方提示手动追加 include，或使用 --append。"
+  echo "  能力同步已处理，但部分宿主的全局 rules 尚未接入，请按上方提示核对。"
 fi
 echo "  注意：若上面出现 \"skipped\" 警告，请确认对应文件，避免看到的并非 SuperSpecFlow 命令。"
 echo

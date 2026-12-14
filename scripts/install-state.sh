@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # 安装与卸载共用的归属校验；由调用方提供 REPO_ROOT，不直接执行安装操作。
 
+# 从唯一规则源取一行 Codex 可直接识别的摘要。缺行、重复或含制表符时拒绝写入，避免破坏读回记录。
+codex_routing_line() {
+  awk '/^SuperSpecFlow 入口｜/ { line=$0; count++ }
+       END { if (count != 1 || index(line, "\t")) exit 1; print line }' "$REPO_ROOT/routing/default.routing.md"
+}
+
 # 返回普通文件的 SHA-256 值；读取错误通过管道失败状态交给调用方，不能当成匹配。
 file_checksum() {
   shasum -a 256 "$1" | awk '{print $1}'

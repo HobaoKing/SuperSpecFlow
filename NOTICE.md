@@ -40,3 +40,12 @@ Copyright (c) 2026 Matt Pocock。完整上游 MIT 授权随两个参考目录的
 2026-10-12 评估设施补充：参考 [agent-skills 的检查项完整性校验](https://github.com/addyosmani/agent-skills/blob/1be8e34187e34647bb83adc3a1323b26ae6f6abe/scripts/run-evals.js) 和 [gstack 的原始命令证据绑定](https://github.com/garrytan/gstack/blob/e23f7b807ff4788f6d7c90af2ab82960bd8c5851/lib/qa-evidence.ts)，在 `tests/behavior/` 独立实现严格结果汇总、固定输入保护、命令输出记录与陈旧证据检测。没有复制上游实现、英语分词评分、遥测或模型调用框架；中文触发通过独立自然请求及实际操作核验。评估工具仅按需运行，不进入七技能默认上下文。
 
 3.1.0 的可选审查工具参考 [gstack 的历史发现核对](https://github.com/garrytan/gstack/blob/e6dd567349e85506127c2f4cf69a0392923c032c/review/SKILL.md#L696-L735)，对照评估参考 [Anthropic skill-creator 的基线比较](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/skill-creator/SKILL.md#L169-L231)。脚本与离线场景均为本地实现。
+
+## 2026-12-14 工程方法与对照评估
+
+以下方法用本项目的中文规则和离线工具独立实现。保留前述来源及授权，不安装外部工作流。
+
+- Think 的专家四问参考 [Felix Rieseberg 的方法文章](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/)。Build 将前述 Karpathy 四条原则前置，详细取舍仍留在参考中。
+- [Addy Osmani 性能优化](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/performance-optimization/SKILL.md) 用于慢代码片段与缓存成本判断。[Matt Pocock TDD](https://github.com/mattpocock/skills/blob/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/skills/engineering/tdd/SKILL.md#L32) 用于核对测试替身与真实契约。
+- [Matt Pocock 审查](https://github.com/mattpocock/skills/blob/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/skills/engineering/code-review/SKILL.md#L21) 和 [gstack 回归检查](https://github.com/garrytan/gstack/blob/357429f3fdc3eb8d833a857ab3892df049e32a58/review/checklist.md#L41-L47) 用于工作区范围、特殊值、条件和副作用顺序。[ECC 验证循环](https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/verification-loop/SKILL.md) 用于管道失败与目标环境验收。
+- [Anthropic 盲评](https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/skill-creator/agents/comparator.md) 和 [gstack 同组波动检查](https://github.com/garrytan/gstack/blob/357429f3fdc3eb8d833a857ab3892df049e32a58/eval-plan/SKILL.md#L186) 用于离线打乱终稿、排除重复会话和报告分差。评分由人按预设判据填写，不自动调用模型。

@@ -4,7 +4,7 @@
 
 - 测试公开接口的可观察结果，复用项目现有测试边界；不测试私有实现，不把实现算法重写成断言。
 - 一次选一个行为：写能捕获问题的测试，实际运行并确认因预期原因失败，做最小实现，再运行确认通过。避免先批量编写所有测试再集中实现。
-- 预期值来自需求或独立已知结果。Mock 以必要外部边界为限，避免测试被内部调用顺序绑死。
+- 预期值来自需求或独立已知结果。Mock 以必要外部边界为限，避免测试被内部调用顺序绑死。用对应版本的真实样本、SDK 类型或接口契约校准替身，特别核对缺字段、错误形态、回调时机与副作用。未经证实的假设单列。
 - 选测试边界前看相邻测试和现有契约，说明这条用例保护什么、哪种缺陷会使它失败、现有用例为何漏掉。已有参数化用例能覆盖时补输入，不复制整套测试。不为测试专门暴露无生产调用需求的接口。
 - 第一次失败要核对原因：行为断言失败才说明捕获了目标问题；导入失败、夹具错误或服务未启动只是测试尚不可用。第一次就通过时确认行为原本已满足，或测试没有触达故障，不能跳过分析直接记为红绿完成。
 - 改动后同时观察返回结果、状态与必要副作用；失败恢复还需验证恢复后能重新完成业务。只断言调用过补偿方法不足以证明资源与结果正确。
@@ -15,4 +15,4 @@
 
 来源：mattpocock/skills `skills/engineering/tdd/SKILL.md`，修订 `c55ee46073ed923f86ce59a5eb3b6d895095d1b7`。授权见同目录 `mattpocock-LICENSE.txt`。这里是本地适配版，不运行上游安装器或自动更新。
 
-本次增补核对 [Matt Pocock TDD](https://github.com/mattpocock/skills/blob/49dd158d1076134a641b33efb035946536778336/skills/engineering/tdd/SKILL.md) 与 [gstack QA](https://github.com/garrytan/gstack/blob/20eb6202fa8ea83a882e7c0463b722cd8a31af1e/qa/SKILL.md)，围绕测试价值、真实边界与失败原因独立编写；不采用逐项测试审批或固定回归文件命名。
+本次增补核对 [Matt Pocock TDD](https://github.com/mattpocock/skills/blob/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/skills/engineering/tdd/SKILL.md) 与 [gstack QA](https://github.com/garrytan/gstack/blob/20eb6202fa8ea83a882e7c0463b722cd8a31af1e/qa/SKILL.md)，围绕测试价值、真实边界与失败原因独立编写；不采用逐项测试审批或固定回归文件命名。

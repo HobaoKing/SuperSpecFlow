@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SuperSpecFlow 全局卸载脚本（与 install-global.sh 对称）
-# 只精确移除本仓库写入的 include 行，绝不改动用户在指令文件里的其他内容。
+# 只精确移除本仓库的引用行和标准摘要，绝不改动用户在指令文件里的其他内容。
 
 set -euo pipefail
 
@@ -19,7 +19,7 @@ Usage: uninstall-global.sh [--claude-only|--codex-only|--antigravity-only|--both
 
 CLI selection (mutually exclusive):
   --claude-only       Only remove include from ~/.claude/CLAUDE.md.
-  --codex-only        Only remove include from ~/.codex/AGENTS.md.
+  --codex-only        Remove Codex skills, rule path and standard summary.
   --antigravity-only  Only remove include from ~/.gemini/GEMINI.md.
   --both              Remove from Claude Code and Codex only.
   --all               Remove from Claude Code, Codex and Antigravity (default).
@@ -124,8 +124,8 @@ file_mode() {
   stat -f '%Lp' "$1" 2>/dev/null || true
 }
 
-# 精确移除 include 并保留其余内容与权限；软链目标删空时写回空文件，不删除真实文件或软链。
-# $1 宿主指令文件路径，$2 完整 include 行；无法解析的软链仅提示并跳过。
+# 精确移除路径或摘要，保留其余内容、末行换行状态与权限；软链目标删空时写回空文件，不删除真实文件或软链。
+# $1 宿主指令文件路径，$2 待移除的完整行；无法解析的软链仅提示并跳过。
 remove_include() {
   local target="$1"          # ~/.claude/CLAUDE.md、~/.codex/AGENTS.md 或 ~/.gemini/GEMINI.md
   local include_line="$2"    # 已生成 wrapper 的绝对路径 include
@@ -147,7 +147,7 @@ remove_include() {
     file="$target"
   fi
 
-  if [ ! -e "$file" ]; then
+  if [ ! -f "$file" ]; then
     echo "= $target 不存在，跳过"
     return 0
   fi
@@ -157,10 +157,14 @@ remove_include() {
     return 0
   fi
 
-  local tmp mode
-  tmp="$(mktemp)"
-  # -F 固定字符串，-x 整行匹配，-v 反选；只移除恰好等于 include_line 的行
-  grep -Fxv "$include_line" "$file" > "$tmp" || true
+  local tmp mode line
+  tmp="$(mktemp "$(dirname "$file")/.ssf-remove.XXXXXX")"
+  {
+    while IFS= read -r line; do
+      if [ "$line" != "$include_line" ]; then printf '%s\n' "$line"; fi
+    done
+    if [ -n "$line" ] && [ "$line" != "$include_line" ]; then printf '%s' "$line"; fi
+  } < "$file" > "$tmp"
 
   # mktemp 产物是 600，写回前记录并恢复原权限，避免静默降级用户指令文件权限
   mode="$(file_mode "$file")"
@@ -217,6 +221,8 @@ if [ "$REMOVE_CLAUDE" -eq 1 ]; then
 fi
 
 if [ "$REMOVE_CODEX" -eq 1 ]; then
+  codex_hint="$(codex_routing_line)" || { echo "error: invalid Codex routing summary" >&2; exit 1; }
+  remove_include "$HOME/.codex/AGENTS.md" "$codex_hint"
   remove_include "$HOME/.codex/AGENTS.md" "@$HOME/.codex/superspecflow/AGENTS.global.md"
   remove_manifested_capabilities "$HOME/.codex/superspecflow/install-manifest.tsv"
   rm -f "$HOME/.codex/superspecflow/AGENTS.global.md" "$HOME/.codex/superspecflow/pack-root"
