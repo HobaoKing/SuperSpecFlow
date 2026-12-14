@@ -6,9 +6,11 @@
 
 Claude 使用 commands 和 skills；Codex 使用 skills 和项目指令，不假定支持 Claude 的 slash 注册；Antigravity 使用 skills 与全局 `GEMINI.md` rules，没有用户自定义全局 slash 命令目录，skill 由 CLI 暴露为 `/ssf-*`、IDE 中按 `<skill-name>` 手动调用。方法参考文件随 skill 目录安装，运行时无需访问上游或 issue tracker。
 
-全局 wrapper 由安装脚本把包内 routing 规则全文内联渲染生成，自包含、不含启用/禁用判定；不想启用时移除 include 行即可。项目可在自己的指令文件中显式 include 其他规则文件。
+安装脚本将规则和实际包路径渲染到各宿主的全局 wrapper。Claude 和 Antigravity 继续使用原有单行引用。Antigravity 的 `~/.gemini/GEMINI.md` 也由 Gemini CLI 读取。
 
-Claude、Codex 与 Antigravity 的全局指令文件都支持按绝对路径 include 另一个 Markdown 文件，因此三个宿主都不需要 `templates/integration/` snippet；Antigravity 的 include 行写在 `~/.gemini/GEMINI.md` 中，且该文件同时被 Gemini CLI 读取。
+Codex 按 [AGENTS.md 发现顺序](https://learn.chatgpt.com/docs/agent-configuration/agents-md) 读取指令。`@路径` 在部分版本的初始输入中只是路径。为此安装器从 `routing/default.routing.md` 提取唯一的 `SuperSpecFlow 入口｜` 行，直接放进全局指令。它只说明技能选择和关键边界，完整规则仍在 wrapper 中，不能假设已自动展开。
+
+[官方技能指南](https://learn.chatgpt.com/docs/build-skills) 列出用户路径 `~/.agents/skills`。本包沿用已验证的 `~/.codex/skills` 安装位置，避免在两处安装同名技能。用实际客户端核对可见入口，单凭磁盘文件不能确认模型选择。自定义 `CODEX_HOME` 时需自行对齐宿主读取位置，安装器仍写入 `$HOME/.codex`。
 
 不支持 include 的宿主可手动将 `templates/integration/` 对应 snippet 追加到已有项目指令中，将 `<pack>` 替换为实际安装目录的绝对路径；不要覆盖宿主文件。snippet 先读取存在的项目覆盖文件，否则回退到包内 routing，不自动复制或同步整份规则。
 
