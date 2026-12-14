@@ -115,7 +115,7 @@ done
 
 for filter in ${filters[@]+"${filters[@]}"}; do
   while IFS= read -r test_file; do
-    if printf '%s\n' "$test_file" | grep -Fq -- "$filter"; then
+    if grep -Fq -- "$filter" <<< "$test_file"; then
       append_selected "$test_file"
     fi
   done < "$list_file"
