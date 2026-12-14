@@ -4,7 +4,9 @@ All notable SuperSpecFlow package changes are recorded here.
 
 版本定档规则、发布流程与回滚方式见 [版本与发布策略](docs/release-policy.md)。未发布条目先记在下面的 `[Unreleased]` 段，发布时整体归档为带日期的版本段。
 
-## [Unreleased]
+## [3.2.0] - 2026-12-14
+
+七个技能名称与安装位置不变。Codex 从仅路径的旧版本升级时，使用 `--codex-only --append` 补齐用途摘要。降级前请按[安装说明](docs/installation.md#codex-新装与升级)用新版卸载，避免旧版遗留摘要。
 
 ### Added
 
@@ -23,6 +25,11 @@ All notable SuperSpecFlow package changes are recorded here.
 ### Docs
 
 - 更新接入、升级和降级说明，记录 15 次隔离模型运行的结果与局限。中文自然请求扩至 27 条。
+
+### Validation
+
+- macOS 常规和带空格的临时目录分别通过 180 项测试。包校验、ShellCheck、技能格式与 Git 空白检查通过。
+- 隔离目录验证 3.1.0 升级、卸载和恢复，保留个人规则内容与权限。15 次模型运行覆盖五个离线场景的不同阶段，未对最终整包重跑模型。
 
 ## [3.1.0] - 2026-11-26
 
