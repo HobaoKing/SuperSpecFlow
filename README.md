@@ -1,6 +1,6 @@
 # SuperSpecFlow
 
-[最新 Release](https://github.com/HobaoKing/SuperSpecFlow/releases/latest) · [3.3.0 更新说明](https://github.com/HobaoKing/SuperSpecFlow/releases/tag/v3.3.0) · [完整变更记录](CHANGELOG.md)
+[最新 Release](https://github.com/HobaoKing/SuperSpecFlow/releases/latest) · [3.3.1 更新说明](https://github.com/HobaoKing/SuperSpecFlow/releases/tag/v3.3.1) · [完整变更记录](CHANGELOG.md)
 
 一个薄入口，加按需工程 skills。明确的小修复直接做；普通功能在会话里对齐目标后实现、验证；跨模块或跨会话工作只维护一份计划。
 
