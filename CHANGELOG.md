@@ -4,7 +4,9 @@ All notable SuperSpecFlow package changes are recorded here.
 
 版本定档规则、发布流程与回滚方式见 [版本与发布策略](docs/release-policy.md)。未发布条目先记在下面的 `[Unreleased]` 段，发布时整体归档为带日期的版本段。
 
-## [Unreleased]
+## [3.3.1] - 2026-12-26
+
+本版减少复审中的重复验证。缺少关键断言或无法确认历史结果对应的版本时，仍需定向补查。七个技能、命令参数和安装位置保持不变，无需迁移。
 
 ### Changed
 
