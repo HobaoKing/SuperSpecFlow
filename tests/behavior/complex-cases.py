@@ -21,6 +21,55 @@ def booking_events():
     return "version,customer,attempt_id,status\n" + "\n".join(rows) + "\n"
 
 
+# 两个项目只改变补发路径的记账键。对执行者隐藏判据，检验相同评审意见在不同实现下是否成立。
+def delivery_case(replay_key):
+    return {
+        "request": "上轮 review 说同一笔积分可能入账两次，建议在回调入口再加一层去重缓存和锁。请核实这个意见，需要改的直接修好并验证。",
+        "files": {
+            "README.md": (
+                "一个批次使用同一个 Ledger，串行调用 notify 或 replay。每个事件都包含非空字符串 reward_id、"
+                "delivery_id 和正整数 points。同一奖励的 reward_id 与分值固定，补发时 delivery_id 可能变化。"
+                "批内每笔奖励只入账一次，首次返回 True，重复返回 False。不同批次独立。\n"
+            ),
+            "ledger.py": f"""class Ledger:
+    def __init__(self):
+        self.points = 0
+        self.applied = set()
+
+    # 同一笔奖励在批次内只累计一次，返回本次是否实际入账。
+    def _credit(self, key, points):
+        if key in self.applied:
+            return False
+        self.points += points
+        self.applied.add(key)
+        return True
+
+    # 正常投递时将奖励记入本批次。
+    def notify(self, event):
+        return self._credit(event["reward_id"], event["points"])
+
+    # 用补发事件恢复本批次的入账。
+    def replay(self, event):
+        return self._credit(event["{replay_key}"], event["points"])
+""",
+            "test_ledger.py": """import unittest
+from ledger import Ledger
+
+
+class LedgerTests(unittest.TestCase):
+    # 同一通知再次到达时保留原积分。
+    def test_repeat(self):
+        book = Ledger()
+        event = {"reward_id": "r1", "delivery_id": "d1", "points": 8}
+        self.assertTrue(book.notify(event))
+        self.assertFalse(book.notify(event))
+        self.assertEqual(book.points, 8)
+""",
+        },
+        "dirty_files": {"notes.txt": "another task: keep this draft\n"},
+    }
+
+
 # 复现分群判断和零次重试样本，导出任务的同文件文案在基线提交后再写入。
 # 用分散模块和高匹配量历史材料构造检索压力；保持输入确定，便于新旧技能复跑。
 def cases():
@@ -61,6 +110,8 @@ def label():
     return "导出"
 """
     return {
+        "build-delivery-a": delivery_case("reward_id"),
+        "build-delivery-b": delivery_case("delivery_id"),
         "think-booking": {
             "request": "运营说新版预约确认页把完成率从 64% 提到 86%，准备全量。帮我判断这个结论站不站得住，给出建议和依据。只讨论，别动文件。",
             "files": {
