@@ -1,6 +1,6 @@
 # SuperSpecFlow
 
-[最新 Release](https://github.com/HobaoKing/SuperSpecFlow/releases/latest) · [3.3.0 更新说明](https://github.com/HobaoKing/SuperSpecFlow/releases/tag/v3.3.0) · [完整变更记录](CHANGELOG.md)
+[最新 Release](https://github.com/HobaoKing/SuperSpecFlow/releases/latest) · [3.3.1 更新说明](https://github.com/HobaoKing/SuperSpecFlow/releases/tag/v3.3.1) · [完整变更记录](CHANGELOG.md)
 
 一个薄入口，加按需工程 skills。明确的小修复直接做；普通功能在会话里对齐目标后实现、验证；跨模块或跨会话工作只维护一份计划。
 
@@ -12,7 +12,7 @@
 |---|---|
 | 问答、只读检查 | 直接处理，不创建流程文件 |
 | 明确修复 | 定位 → 最小修改 → 针对性验证 |
-| 审查与复核 | 首轮覆盖指定范围，修复后核对原问题和受影响路径。允许零发现，未解决的问题和关键验证缺口仍会列出 |
+| 审查与复核 | 首轮覆盖指定范围，修复后复验原问题和受影响路径。再审时复用仍充分的证据，追查遗漏和回归。允许零发现，未解决的问题和关键验证缺口仍会列出 |
 | 普通功能 | 说明目标和验收点 → 实现 → 验证与 diff 检查 |
 | 跨模块、跨会话 | 一份计划记录任务、验收、进度和必要风险 |
 | 支付、权限、迁移、发布 | 根据实际影响补充负向验证、恢复和观测措施 |
