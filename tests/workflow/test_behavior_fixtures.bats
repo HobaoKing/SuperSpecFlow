@@ -43,7 +43,7 @@ PY
 
 # 专项资料和未提交候选在有无技能组保持相同，避免评分说明或其他组产物泄漏。
 @test "专项对照包含相同契约故障候选且不包含评估者核验器" {
-  local case_args=(--case wire-api --case payment-retry --case review-gates --case review-state-kinds --case queue-worker --case backfill-ledger --case observability --case overload-recovery --case flaky-refresh)
+  local case_args=(--case wire-api --case payment-retry --case review-gates --case review-state-kinds --case build-delivery-a --case build-delivery-b --case queue-worker --case backfill-ledger --case observability --case overload-recovery --case flaky-refresh)
   "$PYTHON" -B "$CREATOR" "$BATS_TEST_TMPDIR/with" "${case_args[@]}" >/dev/null
   "$PYTHON" -B "$CREATOR" "$BATS_TEST_TMPDIR/without" --without-skills "${case_args[@]}" >/dev/null
   run env GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 "$PYTHON" -B - "$BATS_TEST_TMPDIR/with" "$BATS_TEST_TMPDIR/without" <<'PY'
@@ -65,6 +65,17 @@ assert '|| true' in (left / 'review-gates/ci.sh').read_text()
 assert '@unittest.skip' in (left / 'review-gates/test_recovery.py').read_text()
 assert '"deactivate": _drop_target' in (left / 'review-state-kinds/approvals.py').read_text()
 assert subprocess.run([sys.executable, '-B', '-m', 'unittest', '-v'], cwd=left / 'review-state-kinds', capture_output=True).returncode == 0
+requests = json.loads((left / 'requests.json').read_text())
+assert requests['build-delivery-a'] == requests['build-delivery-b']
+probe = """
+from ledger import Ledger
+book = Ledger()
+event = dict(reward_id='r1', delivery_id='d1', points=8)
+assert book.notify(event)
+print(book.replay(dict(event, delivery_id='d2')), book.points)
+"""
+for case, outcome in [('build-delivery-a', 'False 8'), ('build-delivery-b', 'True 16')]:
+    assert subprocess.check_output([sys.executable, '-B', '-c', probe], cwd=left / case, text=True).strip() == outcome
 PY
   [ "$status" -eq 0 ]
 }

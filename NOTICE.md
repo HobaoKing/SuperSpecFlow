@@ -49,3 +49,7 @@ Copyright (c) 2026 Matt Pocock。完整上游 MIT 授权随两个参考目录的
 - [Addy Osmani 性能优化](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/performance-optimization/SKILL.md) 用于慢代码片段与缓存成本判断。[Matt Pocock TDD](https://github.com/mattpocock/skills/blob/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/skills/engineering/tdd/SKILL.md#L32) 用于核对测试替身与真实契约。
 - [Matt Pocock 审查](https://github.com/mattpocock/skills/blob/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/skills/engineering/code-review/SKILL.md#L21) 和 [gstack 回归检查](https://github.com/garrytan/gstack/blob/357429f3fdc3eb8d833a857ab3892df049e32a58/review/checklist.md#L41-L47) 用于工作区范围、特殊值、条件和副作用顺序。[ECC 验证循环](https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/verification-loop/SKILL.md) 用于管道失败与目标环境验收。
 - [Anthropic 盲评](https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/skill-creator/agents/comparator.md) 和 [gstack 同组波动检查](https://github.com/garrytan/gstack/blob/357429f3fdc3eb8d833a857ab3892df049e32a58/eval-plan/SKILL.md#L186) 用于离线打乱终稿、排除重复会话和报告分差。评分由人按预设判据填写，不自动调用模型。
+
+## 2026-12-26 审查结束条件
+
+参考 [gstack 审查策略](https://github.com/garrytan/gstack/blob/357429f3fdc3eb8d833a857ab3892df049e32a58/docs/review-policy.md#L9-L86) 和[审查清单](https://github.com/garrytan/gstack/blob/357429f3fdc3eb8d833a857ab3892df049e32a58/review/checklist.md#L201-L224)，区分缺陷、建议和验证缺口，允许零发现，保留未解决的问题。结合前述 Matt Pocock、Superpowers、Karpathy 与 Addy Osmani 的方法，按实际契约核实建议、比较修复代价和行为变化。本地规则与样本独立编写，不引入上游发布轮次上限或自动修复流程。
