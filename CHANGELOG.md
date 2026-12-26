@@ -4,7 +4,9 @@ All notable SuperSpecFlow package changes are recorded here.
 
 版本定档规则、发布流程与回滚方式见 [版本与发布策略](docs/release-policy.md)。未发布条目先记在下面的 `[Unreleased]` 段，发布时整体归档为带日期的版本段。
 
-## [Unreleased]
+## [3.3.0] - 2026-12-26
+
+本版调整审查与复核的默认行为。七个技能、命令参数和安装位置保持不变，无需迁移。
 
 ### Changed
 
@@ -20,6 +22,11 @@ All notable SuperSpecFlow package changes are recorded here.
 ### Docs
 
 - 补充[多轮复审方法](tests/behavior/README.md)和[实测记录](docs/plans/skill-effectiveness.md#2026-12-26-审查何时结束)。复用检查结果可能减少对尚未明确的需求的提前提醒，新增业务约定或证据时应重新核实。
+
+### Validation
+
+- macOS 候选版在普通目录和带空格的临时目录各通过 180 项测试。包校验、ShellCheck 和提交范围空白检查通过。
+- Codex 在隔离样本上执行了 28 轮对照，另运行了可选工具的两遍只读审查。最终稿在需求变化后识别出乱序回调覆盖新结果的缺陷。样本不足以推断整体漏报率或误报率变化。
 
 ## [3.2.1] - 2026-12-14
 
