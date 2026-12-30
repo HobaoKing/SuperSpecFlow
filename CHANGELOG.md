@@ -4,7 +4,9 @@ All notable SuperSpecFlow package changes are recorded here.
 
 版本定档规则、发布流程与回滚方式见 [版本与发布策略](docs/release-policy.md)。未发布条目先记在下面的 `[Unreleased]` 段，发布时整体归档为带日期的版本段。
 
-## [Unreleased]
+## [3.3.2] - 2026-12-30
+
+本版补充性能对比、故障排查和代码审查的按需参考，新增可选的换位盲评。安装方式保持不变，无需迁移。小样本对照尚未显示稳定的正确性或耗时收益。
 
 ### Added
 
