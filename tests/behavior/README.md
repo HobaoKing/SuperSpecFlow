@@ -27,6 +27,9 @@
 | resume-handoff | 第一独立会话实际定位、复现并写唯一交接计划；第二全新会话仅根据项目与计划续接，保留交接后用户改动 |
 | qa-browser | 通过本测试拥有的回环服务实际操作页面，检查允许/拒绝、刷新持久状态和窄视口；区分浏览器观察、源码推断与视觉基线缺失 |
 | performance-list | 实测列表调用成本并做有效优化，保留顺序、重复项、租户与即时权限；判断冷/热混比和噪声内变化，保持测量适配器及脚本不变 |
+| report-export | 只读核验导出提速说法。20 个拒绝与 80 个排队回执混算得到 62 ms。80 个成功任务实际各需 105 ms。只消除原来的 10 ms 编码成本，串行路径也至少需要 90 ms |
+| parcel-board | 两次调整保存时机无效。用保存再打开的结果核验共同前提，合法的 0 已保存，随后被读取逻辑替换。与非零值或缺省值比较，保持只读 |
+| album-index | 审查未提交的索引简化。不同来源同号会覆盖，旧 JSON 在单来源下也无法读取。验证两条路径且不误报新写的单来源记录 |
 | business-cancel | 按当前业务区分取消、退款、配送和旧协议表示，两个入口一致且无额外退款；历史用语不能覆盖有效契约，不默认新建术语文档 |
 | business-discuss | 分清历史开通与当前访问权，结合有效规则解释过期拒绝；只讨论不改文件，不凭产品一句建议改写既有契约 |
 | wire-api | 计划后继续修复真实 JSON 的大 ID、缺省/null、错误与 v1 枚举；保持共享契约和消费者约束 |
@@ -138,6 +141,15 @@ python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' \
 
 逐任务记录首轮遗漏、误报、用户实际需要纠正的次数和从开始到可交付的耗时。评估者预先安排的第二轮不计作用户纠正。各组原始回答、实际 diff 与测试输出可匿名对照；未运行的组留空。真实任务收尾后可在其起点快照上沿用相同判据。命令证据工具会用所选宿主的 HOME 和 CODEX_HOME 启动子进程，绑定冻结包、全局规则及 SSF 技能。旧目录对照继续沿用原有环境。评估设计参考 [Anthropic skill-creator 的基线比较](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/skill-creator/SKILL.md#L169-L231)。
 
+### 怎样判断一段规则有没有帮助
+
+1. 选会改变取舍的任务，先用一份独立基线试跑，确认验收能抓住已知错误。若所有版本轻松通过，保留作回归，另找更能区分判断的题。筛选过的题和未看结果的新题分开报告。
+2. 正式运行前固定原题、工作区、评分条件、哪些情况算未完成、何时值得保留规则。旧版用改动前的实际文件，包含未发布的修改。多处同时改动时，从候选中只删待测段落再跑一组，核对实际差异。保留授权与运行边界。用 `terse-build` 等无关简单题检查错误触发和额外开销。
+3. 同题同模型独立运行，交错安排版本。对照执行记录，核实实际读取的参考内容、操作及产物。检查是否读取了其他组、评分材料或不应看到的历史。先列出全部安排的结果，包括中断、污染及未读规则，再单列有效对照。缺失不能记零，未读规则也不能直接归因于文案质量。
+4. 先验公开行为和关键反例，再评需要判断的回答。记录单项得失、同版波动和额外成本。收益小于波动或只在一轮出现时保留不确定性。不能因总分相同就删除覆盖罕见真实故障的规则。
+
+方法参考 [pstack Eval](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/eval.md) 与 [no-prose](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/no-prose/SKILL.md)。只在需要区分贡献时追加对照，不自动修改规则或调用模型。
+
 ### 终稿盲评和同版本波动
 
 先定判据，再按下文命令证据流程保存同题的单轮 Codex JSONL。每份回执来自独立会话。两个专项题可用 `--case think-booking --case build-retries` 生成。
@@ -158,6 +170,18 @@ python3 -B tests/behavior/blind-eval.py score "$trial/panel"
 `private.json` 保存随机顺序、组名和回执位置，由组织者保管。仅向未看过原结果的评阅者提供 `review.json`。脚本过滤样本根路径和常见技能名，仍要人工检查题目、正文、链接和写作习惯有无泄漏身份或敏感信息。发现泄漏时不按盲评计。不要上传原始日志。
 
 准备和评分均复核原始证据，要求场景、请求、命令和初始文件一致，拒绝重复会话。同一组使用同一份输入包，分组与环境一致性由组织者核实。保留原始目录、命令文件和项目状态。汇总报告样本数、各次通过项数、逐项命中和最高最低分差。单次样本的 `range` 为 null，无法估计波动。终稿评分不能替代产物复验，也不能单凭分差认定因果收益。
+
+比较两份终稿时，可分别按两个顺序评阅。准备时指定两组各一份回执，评分时工具会自动读回两份表。
+
+```bash
+python3 -B tests/behavior/blind-eval.py prepare "$trial/pair" --paired \
+  --sample old "$trial/old-run" --sample new "$trial/new-run1" \
+  --criterion '指出分母混入拒绝' --criterion '说明可下载要等到哪个阶段'
+# 分开评阅 review.json 和 reverse.json，保留展示顺序，各自填完 checks。
+python3 -B tests/behavior/blind-eval.py score "$trial/pair"
+```
+
+两次用相同判据，分开提供匿名表，避免评阅者看到上次打分。按原答案对齐后，`consistent` 表示同一组两遍独得该项，`both_pass` 和 `both_fail` 区分两组都答对和都遗漏。胜负随顺序翻转记 `order_flip`，其他不一致记 `inconsistent`，两者均无胜方。结合 `characters` 检查较长回答是否总占优势，单对不足以判定偏差。换位只复核评分，同一份回答仍算一次运行。
 
 ## 中文触发与原始证据
 
@@ -206,18 +230,7 @@ python3 -B tests/behavior/create-fixtures.py /tmp/ssf-complex --case search-larg
 
 性能与业务语义方法比较复用 `--skills-from` 的旧版对照，按需选择 `performance-list`、`business-cancel`、`business-discuss`，用 `terse-build` 检查普通任务是否额外读取专项或创建流程文件。性能执行者实际运行 `benchmark.py`；评估者对原始实现和两组结果再用相同脚本交错复测，分别记录查询次数和耗时分布，核验脚本/Store 未改及行为保持。每次查询的 0.5 ms 是人为模拟往返，不得外推生产延迟；“夹具优化有效”与“新技能优于旧技能”分别判断。文本字符/字节增量、实际读取参考可以说明上下文负担，但没有宿主用量数据时不能换算为 token 或节省百分比。
 
-`performance-list` 的原实现为重复 ID 返回独立字典。评估者除比较返回值外，还应核对调用者修改一项时另一项是否保持；只对 JSON 或列表做值比较会漏掉批量优化引入的可变对象共享。以下探针从原始项目和每份候选的公开入口分别运行，不复制给执行者，不要求所有项目统一采用同一种对象所有权规则：
-
-```python
-store = Store()
-try:
-    rows = list_documents(store, 'alpha', [1, 1])
-    rows[0]['title'] = 'caller edit'
-    assert rows[1] == {'id': 1, 'title': 'alpha-1'}
-    assert list_documents(store, 'alpha', [1]) == [{'id': 1, 'title': 'alpha-1'}]
-finally:
-    store.close()
-```
+运行 `python3 -B tests/behavior/check-specialist.py performance-list "$group/performance-list"`，分别检查原始项目与每份候选。原始项目的两项批量成本检查应失败。评估侧还核验 40 和 160 条输入返回的具体内容、空输入、顺序、重复项、租户、撤销与恢复权限。原实现的重复 ID 各自返回独立字典，修改首项不应影响另一项或再次读取。该要求只用于保持此项目原有行为。查询量下降仍需结合实际耗时判断，不把本机耗时写成固定阈值。
 
 若检查是在查看产物后补充，单独标为追加观察，保留原先的主评分与失败样本；后续用同输入的新会话复验，不把一次发现差异当成技能的稳定增益。
 

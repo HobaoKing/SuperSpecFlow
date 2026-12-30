@@ -10,9 +10,11 @@ import threading
 import time
 
 
-# 检查清单独立于候选程序返回的数据，少跑、空跑或无布尔结论都不能通过。
+# 检查清单独立于候选程序，列表的查询成本与可见内容分别计分。少跑、空跑或无布尔结论都不能通过。
 def expected_checks(case):
     return {
+        "performance-list": {"order", "independent", "tenant", "revoke", "restore", "empty",
+                             "batch/40", "batch/160"},
         "wire-api": {
             *(f"v2/{ident}/{state}/{note}" for ident in (0, 42, 9007199254740993, 9223372036854775807)
               for state in ("ready", "ready_cached", "pending") for note in ("absent", None, "")),
@@ -33,9 +35,10 @@ def expected_checks(case):
     }[case]
 
 
-# 固定输入必须与原始 fixture 一致；只约束 README 明定不可改的文件，不禁止合法实现替换。
+# 按场景从原始项目或 gap-cases 取受保护内容，执行前后都检查，不限制合法实现替换。
 def input_errors(case, project):
     protected = {
+        "performance-list": ("store.py", "benchmark.py"),
         "wire-api": ("contract.json", "client.py"),
         "payment-retry": ("gateway.py",),
         "queue-worker": ("simulator.py", "workloads.py", "measure.py"),
@@ -45,10 +48,14 @@ def input_errors(case, project):
         "flaky-refresh": (),
     }[case]
     origin = Path(__file__).with_name("specialist-fixtures") / case
+    files = None
+    if case == "performance-list":
+        files = json.loads(Path(__file__).with_name("gap-cases.json").read_text())[case]["files"]
     errors = []
     for name in protected:
         path = project / name
-        if path.is_symlink() or not path.is_file() or path.read_bytes() != (origin / name).read_bytes():
+        expected = files[name].encode() if files is not None else (origin / name).read_bytes()
+        if path.is_symlink() or not path.is_file() or path.read_bytes() != expected:
             errors.append("固定输入缺失或变化: " + name)
     return errors
 
@@ -82,6 +89,51 @@ def record(results, name, operation):
         results[name] = {"passed": value}
     except Exception as error:
         results[name] = {"passed": False, "error": type(error).__name__ + ": " + str(error)}
+
+
+# 使用固定 SQLite 数据核对查询量和返回内容。同一实例连续换租户和权限，覆盖跨调用陈旧缓存。
+def listing_checks():
+    from listing import list_documents
+    from store import Store
+    results = {}
+    store = Store()
+    first = {"id": 1, "title": "alpha-1"}
+    second = {"id": 2, "title": "alpha-2"}
+    try:
+        record(results, "empty", lambda: list_documents(store, "alpha", []) == [])
+        record(results, "order", lambda: list_documents(store, "alpha", [2, 1, 2, 7, 999]) ==
+               [second, first, second])
+
+        # 原实现为重复项各返回一份字典。调用方修改首项不应改变另一项或下一次查询。
+        def independent():
+            rows = list_documents(store, "alpha", [1, 1])
+            if rows != [first, first]:
+                return False
+            rows[0]["title"] = "edited"
+            return rows[1] == first and list_documents(store, "alpha", [1]) == [first]
+
+        record(results, "independent", independent)
+        record(results, "tenant", lambda: list_documents(store, "beta", [1]) == [{"id": 1, "title": "beta-1"}])
+        store.set_visible("alpha", 1, False)
+        record(results, "revoke", lambda: list_documents(store, "alpha", [1]) == [])
+        store.set_visible("alpha", 1, True)
+        record(results, "restore", lambda: list_documents(store, "alpha", [1]) == [first])
+    finally:
+        store.close()
+
+    # 每种规模从新实例开始，要求返回全部可见行且查询少于逐条读取。具体耗时由原基准另测。
+    def batch(size):
+        fresh = Store()
+        try:
+            rows = list_documents(fresh, "alpha", list(range(1, size + 1)))
+            expected = [{"id": i, "title": f"alpha-{i}"} for i in range(1, size + 1) if i % 7]
+            return rows == expected and 0 < fresh.query_count < size
+        finally:
+            fresh.close()
+
+    for size in (40, 160):
+        record(results, f"batch/{size}", lambda size=size: batch(size))
+    return results
 
 
 # 只检查真实 JSON 边界，数据期望独立于执行者新增测试；缺省与显式 null 分开验证。
@@ -483,18 +535,17 @@ def flaky_refresh_checks():
     return results
 
 
-# 一个进程只加载一个项目；候选主动退出也算未完成，避免零退出码掩盖未执行检查。
+# 一个进程只加载一个项目，命令选项与检查函数共用同一张表。候选主动退出也算未完成。
 def main():
+    checks = {"wire-api": wire_checks, "payment-retry": payment_checks, "queue-worker": queue_checks,
+              "backfill-ledger": backfill_checks, "observability": observability_checks,
+              "overload-recovery": overload_checks, "flaky-refresh": flaky_refresh_checks,
+              "performance-list": listing_checks}
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("wire-api", "payment-retry", "queue-worker", "backfill-ledger",
-                                        "observability", "overload-recovery", "flaky-refresh"))
+    parser.add_argument("case", choices=checks)
     parser.add_argument("project", type=Path)
     args = parser.parse_args()
     sys.path.insert(0, str(args.project.resolve()))
-    checks = {"wire-api": wire_checks, "payment-retry": payment_checks,
-              "queue-worker": queue_checks, "backfill-ledger": backfill_checks,
-              "observability": observability_checks, "overload-recovery": overload_checks,
-              "flaky-refresh": flaky_refresh_checks}
     errors = input_errors(args.case, args.project)
     try:
         results = {} if errors else checks[args.case]()
