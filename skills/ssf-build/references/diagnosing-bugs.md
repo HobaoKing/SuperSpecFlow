@@ -16,7 +16,7 @@
 
 在会话中说明当前怀疑的原因、依据，以及什么结果会推翻它。选择能区分竞争解释的最小检查，每次只改变一个关键变量；不能同时改超时、重试与缓存后只凭结果变好就声称找到根因。
 
-假设被推翻后重新定位，不继续叠加补丁。连续尝试没有新增证据，或每次修复都把故障转移到另一处时，检查共享状态、调用顺序或契约是否理解错；停止盲试但继续只读调查。只有新的方案会实质改变范围或业务结果时才询问，不因失败次数自动要求审批或大重构。
+假设被推翻后重新定位。几次修改卡在同一处、故障转移或没有新证据时，先说清这些尝试共同依赖的前提，在原故障路径上直接检验。例如清缓存和缩短有效期都没用，先追一次失败请求与正常请求实际读取的实例和键。按观察结果决定下一步，不沿用已推翻的前提叠加补丁。仅在方案实质改变范围或业务结果时询问，不因失败次数自动要求审批或大重构。
 
 异步问题先确认状态属于哪次请求/哪个账号、完成回调是否可能重复或晚到；性能问题确认比较的是相同输入和环境。重试只适用于已确认可重试的失败；吞掉异常、放宽校验或增大等待时间不能替代根因说明。
 
@@ -29,3 +29,5 @@
 来源：mattpocock/skills `skills/engineering/diagnosing-bugs/SKILL.md`，修订 `c55ee46073ed923f86ce59a5eb3b6d895095d1b7`。授权见同目录 `mattpocock-LICENSE.txt`。这是本地适配版。
 
 本次方法补充参考 [Superpowers systematic-debugging](https://github.com/obra/superpowers/blob/bb92a77741419a4ab5f06e711a283343f1ada0c3/skills/systematic-debugging/SKILL.md)，独立编写正常/异常对照、边界取证与假设反证指导，不继承固定阶段或失败次数审批。
+
+共同前提的直接检验参考 [pstack attack-the-premise](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/principle-attack-the-premise/SKILL.md)。

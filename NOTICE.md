@@ -53,3 +53,7 @@ Copyright (c) 2026 Matt Pocock。完整上游 MIT 授权随两个参考目录的
 ## 2026-12-26 审查结束条件
 
 参考 [gstack 审查策略](https://github.com/garrytan/gstack/blob/357429f3fdc3eb8d833a857ab3892df049e32a58/docs/review-policy.md#L9-L86) 和[审查清单](https://github.com/garrytan/gstack/blob/357429f3fdc3eb8d833a857ab3892df049e32a58/review/checklist.md#L201-L224)，区分缺陷、建议和验证缺口，允许零发现，保留未解决的问题。结合前述 Matt Pocock、Superpowers、Karpathy 与 Addy Osmani 的方法，按实际契约核实建议、比较修复代价和行为变化。本地规则与样本独立编写，不引入上游发布轮次上限或自动修复流程。
+
+## 2026-12-30 性能、排查、审查与规则对照
+
+参考 [Cursor pstack](https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack) 的 benchmark-checklist、attack-the-premise、blast-radius、Eval 和 no-prose。按需参考补充计时终点、共同前提和跨边界反例，离线评估增加删段对照与换位评阅。中文说明、样本与检查器独立编写。沿用本项目的七个入口、授权与证据规则，不引入上游运行时。

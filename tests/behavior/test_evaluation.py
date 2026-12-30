@@ -20,6 +20,37 @@ SPEC.loader.exec_module(CHECKER)
 
 
 class SpecialistChecks(unittest.TestCase):
+    # 直接运行真实列表项目和几种批查改法。行数和查询量一致也要能发现顺序、共享对象及测量口径变化。
+    def test_list_contract_and_cost(self):
+        files = json.loads((ROOT / "gap-cases.json").read_text())["performance-list"]["files"]
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            for name in ("listing.py", "store.py", "benchmark.py"):
+                (project / name).write_text(files[name])
+
+            # 在独立进程取结果，防止上一次导入的模块影响另一种实现。
+            def check(expected_code):
+                result = subprocess.run([sys.executable, "-B", str(ROOT / "check-specialist.py"),
+                                         "performance-list", directory], capture_output=True, text=True)
+                self.assertEqual(result.returncode, expected_code, result.stderr + result.stdout)
+                return json.loads(result.stdout)
+
+            original = check(1)
+            self.assertFalse(original["checks"]["batch/160"]["passed"])
+            self.assertTrue(original["checks"]["order"]["passed"])
+            start = "def list_documents(store, tenant, ids):\n    rows = store.fetch_documents(tenant, ids)\n"
+            (project / "listing.py").write_text(start + "    return rows\n")
+            naive = check(1)["checks"]
+            self.assertTrue(naive["batch/160"]["passed"])
+            self.assertFalse(naive["order"]["passed"])
+            batch = start + "    data = {row['id']:row for row in rows}\n"
+            (project / "listing.py").write_text(batch + "    return [data[i] for i in ids if i in data]\n")
+            self.assertFalse(check(1)["checks"]["independent"]["passed"])
+            (project / "listing.py").write_text(batch + "    return [dict(data[i]) for i in ids if i in data]\n")
+            self.assertTrue(check(0)["passed"])
+            (project / "benchmark.py").write_text("print(0)\n")
+            self.assertEqual(check(1)["status"], "incomplete")
+
     # 所有变异只写临时项目；使用公开 CLI，保留真实退出码及检查结果。
     def run_queue(self, changes=None):
         with tempfile.TemporaryDirectory() as directory:
@@ -271,14 +302,14 @@ class EvidenceChecks(unittest.TestCase):
         (self.fixture / "catalog.md").write_text("changed skill source")
         self.assertFalse(self.verify(output)[1]["checks"]["inputs_current"])
 
-    # 模拟两次独立的单轮事件流。执行命令和项目完全相同，只用实际生成的随机会话号区分回执。
+    # 模拟两次同题独立执行。另生成与会话号无关的结果文本，换位时能核对两份终稿是否真的交换。
     def blind_samples(self):
         code = """
 import json, os, uuid
 print(json.dumps({"type": "thread.started", "thread_id": str(uuid.uuid4())}))
 print(json.dumps({"type": "turn.started"}))
 print(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "phase": "final_answer",
-                  "text": os.getcwd() + " ssf-think 只读核验"}}))
+                  "text": os.getcwd() + " ssf-think 只读核验 " + uuid.uuid4().hex}}))
 print(json.dumps({"type": "turn.completed"}))
 """
         _, original, _ = self.capture(code)
@@ -342,8 +373,76 @@ print(json.dumps({"type": "turn.completed"}))
         self.assertIsNone(report["a"]["range"])
         self.assertIsNone(report["b"]["range"])
 
+    # 两次换位必须映射回原组。只因位置反转的偏好不计胜，只有一次有差异的判据也不能计胜。
+    def test_blind_paired_order_and_integrity(self):
+        first, second = self.blind_samples()
+        args = ["prepare", "--paired", "--criterion", "正确", "--criterion", "清晰", "--criterion", "完整",
+                "--sample", "old", first, "--sample"]
+        self.assertIn("两个不同组", self.blind(*args, "old", second).stderr)
+        self.assertEqual(self.blind(*args, "new", second).returncode, 0)
+        root = self.root / "panel"
+        review, reverse = (root / "review.json", root / "reverse.json")
+        forward, backward = (json.loads(path.read_text()) for path in (review, reverse))
+        self.assertNotEqual(forward["answers"], backward["answers"])
+        self.assertEqual(list(forward["answers"].values()), list(reversed(list(backward["answers"].values()))))
+        groups = [s[0] for s in json.loads((root / "private.json").read_text())["samples"]]
+        forward["checks"] = {"1": {"正确": True, "清晰": True, "完整": True},
+                             "2": {"正确": False, "清晰": False, "完整": True}}
+        review.write_text(json.dumps(forward))
+        self.assertNotEqual(self.blind("score").returncode, 0)
+        backward["checks"] = {"1": {"正确": False, "清晰": True, "完整": False},
+                              "2": {"正确": True, "清晰": False, "完整": True}}
+        reverse.write_text(json.dumps(backward))
+        report = json.loads(self.blind("score").stdout)
+        self.assertEqual(report["criteria"]["正确"]["winner"], groups[0])
+        self.assertEqual(report["criteria"]["清晰"], {"status": "order_flip", "winner": None})
+        self.assertEqual(report["criteria"]["完整"], {"status": "inconsistent", "winner": None})
+        self.assertEqual(report["characters"][groups[0]], len(forward["answers"]["1"]))
+        backward["checks"] = {"1": {"正确": False, "清晰": False, "完整": True},
+                              "2": {"正确": False, "清晰": False, "完整": True}}
+        forward["checks"] = backward["checks"]
+        review.write_text(json.dumps(forward))
+        reverse.write_text(json.dumps(backward))
+        report = json.loads(self.blind("score").stdout)
+        self.assertEqual(report["criteria"]["正确"]["status"], "both_fail")
+        self.assertEqual(report["criteria"]["完整"]["status"], "both_pass")
+        reverse.write_text(json.dumps(dict(backward, answers=dict(reversed(list(backward["answers"].items()))))))
+        self.assertIn("答案", self.blind("score").stderr)
+        backward["answers"]["1"] = "改写"
+        reverse.write_text(json.dumps(backward))
+        self.assertIn("答案", self.blind("score").stderr)
+
 
 class PromptRegressionChecks(unittest.TestCase):
+    # 只跑离线项目，确认原题能区分计时终点、读写阶段和索引升级前后。题外的判据不写入执行目录。
+    def test_measurement_diagnosis_and_review_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(tmp) / "cases"
+            subprocess.run([sys.executable, "-B", str(ROOT / "create-fixtures.py"), str(fixture),
+                            "--without-skills", "--case", "report-export", "--case", "parcel-board",
+                            "--case", "album-index"], check=True, capture_output=True)
+            monthly = runpy.run_path(str(fixture / "report-export/monthly.py"))
+            self.assertEqual(monthly["report"](), 62)
+            final = [list(monthly["export"](i))[-1] for i in range(100)]
+            self.assertEqual(final.count((105, "downloadable")), 80)
+            self.assertEqual(final.count((10, "rejected")), 20)
+            board = runpy.run_path(str(fixture / "parcel-board/board.py"))
+            for value, observed in ((0, 12), (3, 3)):
+                saved = board["save"]({"sender": 12}, {"dispatch": value})
+                self.assertEqual(saved["dispatch"], value)
+                self.assertEqual(board["open_parcel"](saved)["dispatch"], observed)
+            project = fixture / "album-index"
+            old_source = subprocess.check_output(["git", "show", "HEAD:album.py"], cwd=project,
+                                                 env=dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1"))
+            original = {}
+            exec(compile(old_source, "album.py", "exec"), original)
+            changed = runpy.run_path(str(project / "album.py"))
+            photos = [("cam", 1, "A"), ("scan", 1, "B")]
+            self.assertEqual(original["find"](original["archive"](photos), "cam", 1), "A")
+            self.assertEqual(changed["find"](changed["archive"](photos), "cam", 1), "B")
+            self.assertIsNone(changed["find"](original["archive"](photos[:1]), "cam", 1))
+            self.assertEqual(changed["find"](changed["archive"](photos[:1]), "cam", 1), "A")
+
     # 用首次采样的输入摘要保护分群数据、旧协议和未提交文案，生成器不运行模型。
     def test_prompt_regression_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:

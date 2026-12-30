@@ -1,6 +1,6 @@
 # SuperSpecFlow
 
-[最新 Release](https://github.com/HobaoKing/SuperSpecFlow/releases/latest) · [3.3.1 更新说明](https://github.com/HobaoKing/SuperSpecFlow/releases/tag/v3.3.1) · [完整变更记录](CHANGELOG.md)
+[最新 Release](https://github.com/HobaoKing/SuperSpecFlow/releases/latest) · [3.3.2 更新说明](https://github.com/HobaoKing/SuperSpecFlow/releases/tag/v3.3.2) · [完整变更记录](CHANGELOG.md)
 
 一个薄入口，加按需工程 skills。明确的小修复直接做；普通功能在会话里对齐目标后实现、验证；跨模块或跨会话工作只维护一份计划。
 
@@ -35,7 +35,7 @@ python3 "$review" --resume ../review-001 --check-previous 上版审查.md
 
 `--output` 使用新目录。新审查也可以带多个 `--check-previous`，支持 Markdown、纯文本和 JSON 字符串数组。工具先校验历史文件，保存两遍独立交付后，再用一次调用逐项复核并归档原件。`--resume` 须在首次审查的项目目录使用，只接收历史报告。已有旧报告缺少项目目录记录时，可以把原文传给新审查。
 
-维护者可用同一任务、模型和权限[比较原生 Codex、发布版与候选版](tests/behavior/README.md#比较原生-codex发布版和当前工作区)，核对首轮遗漏、纠正次数和耗时。3.2.0 新增[离线盲评](tests/behavior/README.md#终稿盲评和同版本波动)，可汇总终稿质量和同版本波动。
+维护者可用同一任务、模型和权限[比较原生 Codex、发布版与候选版](tests/behavior/README.md#比较原生-codex发布版和当前工作区)，核对首轮遗漏、纠正次数和耗时。[离线盲评](tests/behavior/README.md#终稿盲评和同版本波动)可汇总终稿质量和同版本波动。3.3.2 支持交换两份答案的展示顺序，检查评分是否随位置变化。
 
 ## 怎么知道 skill 有没有用
 
